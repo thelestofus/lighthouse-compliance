@@ -12,6 +12,10 @@ public final class BusinessUnits {
     private BusinessUnits() {
     }
 
+    public static String bucket(boolean supported, String primaryBu) {
+        return supported && primaryBu != null ? primaryBu : UNKNOWN;
+    }
+
     public static String primary(String businessUnit) {
         String first = businessUnit == null ? "" : businessUnit.split(",", -1)[0].strip();
         return ALIASES.getOrDefault(first, first);

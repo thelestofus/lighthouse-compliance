@@ -2,9 +2,13 @@ package com.lighthouse.compliance.calculation.repository;
 
 import com.lighthouse.compliance.calculation.domain.ResolutionStatus;
 import com.lighthouse.compliance.calculation.entity.ActivityIdentity;
+import com.lighthouse.compliance.imports.entity.LearningActivity;
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -20,4 +24,14 @@ public interface ActivityIdentityRepository extends JpaRepository<ActivityIdenti
             """)
     List<FileCount> countByFile(@Param("runId") UUID runId, @Param("statuses") Collection<ResolutionStatus> statuses,
             @Param("fileIds") Collection<UUID> fileIds);
+
+    @Query(value = "select a from ActivityIdentity i join LearningActivity a on a.id = i.activityId"
+            + " join PersonResult p on p.runId = i.runId and p.personId = i.personId where " + PersonScope.FILTER
+            + " and i.status = :status and a.activityDate >= :from and a.activityDate <= :to order by a.activityDate, a.id",
+            countQuery = "select count(a) from ActivityIdentity i join LearningActivity a on a.id = i.activityId"
+                    + " join PersonResult p on p.runId = i.runId and p.personId = i.personId where " + PersonScope.FILTER
+                    + " and i.status = :status and a.activityDate >= :from and a.activityDate <= :to")
+    Page<LearningActivity> findActivitiesInScope(@Param("runId") UUID runId, @Param("bu") String bu,
+            @Param("category") String category, @Param("personId") UUID personId, @Param("status") ResolutionStatus status,
+            @Param("from") LocalDate from, @Param("to") LocalDate to, Pageable pageable);
 }

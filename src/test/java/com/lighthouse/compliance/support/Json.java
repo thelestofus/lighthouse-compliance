@@ -26,6 +26,11 @@ public final class Json {
         return value == null ? null : String.valueOf(value);
     }
 
+    public String first(String path) {
+        List<?> value = context.read(path);
+        return value == null || value.isEmpty() ? null : String.valueOf(value.getFirst());
+    }
+
     public int integer(String path) {
         Object value = context.read(path);
         return ((Number) value).intValue();
