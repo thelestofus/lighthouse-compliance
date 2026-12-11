@@ -22,6 +22,8 @@ import lombok.NoArgsConstructor;
 @Table(name = "import_batch")
 public class ImportBatch {
 
+    private static final int MAX_RECLAIMS = 3;
+
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
@@ -56,6 +58,15 @@ public class ImportBatch {
     @Column(name = "failure_class")
     private String failureClass;
 
+    @Column(name = "claim_token")
+    private UUID claimToken;
+
+    @Column(name = "claimed_at")
+    private Instant claimedAt;
+
+    @Column(name = "claim_attempts")
+    private int claimAttempts;
+
     @Version
     private long version;
 
@@ -72,10 +83,21 @@ public class ImportBatch {
         return new ImportBatch(user, correlationId, filesTotal, now);
     }
 
-    public void claim(Instant now) {
+    public void claim(Instant now, UUID token) {
         this.status = BatchStatus.RUNNING;
         this.startedAt = now;
         this.heartbeatAt = now;
+        this.claimToken = token;
+        this.claimedAt = now;
+        this.claimAttempts++;
+    }
+
+    public boolean ownedBy(UUID token) {
+        return status == BatchStatus.RUNNING && token.equals(claimToken);
+    }
+
+    public boolean reclaimsExhausted() {
+        return status == BatchStatus.RUNNING && claimAttempts > MAX_RECLAIMS;
     }
 
     public void heartbeat(Instant now) {

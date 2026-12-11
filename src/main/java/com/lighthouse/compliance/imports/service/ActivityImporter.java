@@ -27,11 +27,11 @@ class ActivityImporter {
     private final ActivitySourceRowRepository sourceRows;
     private final Clock clock;
 
-    UpsertResult importRows(UUID fileId, ActivityProvider provider, List<AcceptedRow> rows) {
+    UpsertResult importRows(UUID fileId, ActivityProvider provider, List<AcceptedRow> rows, RowHeartbeat heartbeat) {
         Map<String, LearningActivity> existing = loadExisting(provider, rows);
         Instant now = clock.instant();
         List<AppliedRow> applied = rows.stream()
-                .map(row -> applyRow(fileId, row, existing.get(row.activity().naturalKey()), now))
+                .map(row -> applyRow(fileId, row, existing.get(row.activity().naturalKey()), now, heartbeat))
                 .toList();
         activities.saveAllAndFlush(applied.stream().map(AppliedRow::activity).toList());
         sourceRows.saveAll(applied.stream()
@@ -52,7 +52,9 @@ class ActivityImporter {
         return existing;
     }
 
-    private AppliedRow applyRow(UUID fileId, AcceptedRow row, LearningActivity current, Instant now) {
+    private AppliedRow applyRow(UUID fileId, AcceptedRow row, LearningActivity current, Instant now,
+            RowHeartbeat heartbeat) {
+        heartbeat.rowProcessed();
         NormalizedActivity incoming = row.activity();
         if (current == null) {
             return new AppliedRow(row.rowNumber(), LearningActivity.create(incoming, fileId, row.rowNumber(), now),

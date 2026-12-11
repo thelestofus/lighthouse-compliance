@@ -29,11 +29,11 @@ class SourceRecordImporter {
     private final SourceRecordRowRepository recordRows;
     private final Clock clock;
 
-    UpsertResult importRows(UUID fileId, DatasetType type, List<AcceptedSourceRow> rows) {
+    UpsertResult importRows(UUID fileId, DatasetType type, List<AcceptedSourceRow> rows, RowHeartbeat heartbeat) {
         Map<String, SourceRecord> existing = loadExisting(type, rows);
         Instant now = clock.instant();
         List<AppliedRow> applied = rows.stream()
-                .map(row -> applyRow(fileId, type, row, existing.get(row.record().naturalKey()), now))
+                .map(row -> applyRow(fileId, type, row, existing.get(row.record().naturalKey()), now, heartbeat))
                 .toList();
         records.saveAllAndFlush(applied.stream().map(AppliedRow::record).toList());
         recordRows.saveAll(applied.stream()
@@ -56,7 +56,9 @@ class SourceRecordImporter {
         return existing;
     }
 
-    private AppliedRow applyRow(UUID fileId, DatasetType type, AcceptedSourceRow row, SourceRecord current, Instant now) {
+    private AppliedRow applyRow(UUID fileId, DatasetType type, AcceptedSourceRow row, SourceRecord current, Instant now,
+            RowHeartbeat heartbeat) {
+        heartbeat.rowProcessed();
         if (current == null) {
             return new AppliedRow(row.rowNumber(), SourceRecord.create(type, row.record(), fileId, row.rowNumber(), now),
                     SourceOutcome.CREATED);

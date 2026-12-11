@@ -29,6 +29,10 @@ public interface ImportBatchRepository extends JpaRepository<ImportBatch, UUID> 
             """)
     List<ImportBatch> lockClaimable(@Param("staleBefore") Instant staleBefore, Pageable pageable);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select b from ImportBatch b where b.id = :id")
+    Optional<ImportBatch> lockById(@Param("id") UUID id);
+
     default Optional<ImportBatch> lockOldestClaimable(Instant staleBefore) {
         return lockClaimable(staleBefore, PageRequest.of(0, 1)).stream().findFirst();
     }

@@ -36,11 +36,6 @@ public final class IfcamActivityMapper implements ActivityRowMapper {
     private static final int HOURS_SCALE = 6;
 
     @Override
-    public ActivityProvider provider() {
-        return ActivityProvider.IFCAM;
-    }
-
-    @Override
     public MappedRow map(CsvRow row, FileContext context) {
         RowReader reader = new RowReader(row);
         String externalId = reader.required(EXTERNAL_ID);

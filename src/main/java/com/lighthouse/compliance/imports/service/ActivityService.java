@@ -10,6 +10,7 @@ import com.lighthouse.compliance.imports.repository.ActivitySourceRowRepository;
 import com.lighthouse.compliance.imports.repository.LearningActivityRepository;
 import com.lighthouse.compliance.imports.repository.ProviderSourceTotals;
 import com.lighthouse.compliance.imports.repository.SourceRef;
+import com.lighthouse.compliance.platform.logging.ReadLog;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -17,7 +18,6 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -27,7 +27,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
-@Slf4j
 public class ActivityService {
 
     private static final Sort BY_PROVIDER_AND_KEY = Sort.by("provider", "naturalKey");
@@ -43,7 +42,7 @@ public class ActivityService {
         List<ProviderSummary> providers = activities.summarizeByProvider().stream()
                 .map(totals -> mapper.providerSummary(totals, Optional.ofNullable(sourceTotals.get(totals.getProvider()))))
                 .toList();
-        logRead("activity.summary", providers.size());
+        ReadLog.success("activity.summary", providers.size());
         return new ActivitySummary(providers);
     }
 
@@ -56,15 +55,7 @@ public class ActivityService {
                 .collect(Collectors.groupingBy(SourceRef::getOwnerId));
         List<ActivityView> views = found.map(
                 activity -> mapper.activityView(activity, sources.getOrDefault(activity.getId(), List.of()))).getContent();
-        logRead("activity.list", views.size());
+        ReadLog.success("activity.list", views.size());
         return mapper.page(found, views);
-    }
-
-    private void logRead(String operation, int count) {
-        log.atDebug()
-                .addKeyValue("operation", operation)
-                .addKeyValue("outcome", "success")
-                .addKeyValue("count", count)
-                .log("activity.read");
     }
 }

@@ -10,12 +10,13 @@ import com.lighthouse.compliance.imports.domain.RowDiagnostic;
 import com.lighthouse.compliance.imports.domain.Severity;
 import com.lighthouse.compliance.imports.domain.TabularFileReader;
 import com.lighthouse.compliance.imports.entity.ImportDiagnostic;
+import com.lighthouse.compliance.imports.entity.FileStatus;
 import com.lighthouse.compliance.imports.entity.ImportFile;
 import com.lighthouse.compliance.imports.repository.ImportDiagnosticRepository;
 import com.lighthouse.compliance.imports.repository.ImportFileContentRepository;
 import com.lighthouse.compliance.imports.repository.ImportFileRepository;
+import com.lighthouse.compliance.platform.Elapsed;
 import java.time.Clock;
-import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -34,22 +35,28 @@ public class ImportFileProcessor {
     private final ImportDiagnosticRepository diagnostics;
     private final ActivityDatasetImporter activityDatasets;
     private final SourceRecordDatasetImporter sourceRecordDatasets;
+    private final ImportBatchLifecycle lifecycle;
     private final Clock clock;
 
     @Transactional
-    public void process(UUID fileId) {
+    public void process(UUID fileId, UUID claimToken) {
         Instant started = clock.instant();
-        ImportFile file = files.findById(fileId).orElseThrow(() -> new IllegalStateException("Import file disappeared"));
+        ImportFile file = files.lockById(fileId).orElseThrow(() -> new IllegalStateException("Import file disappeared"));
+        if (file.getStatus() != FileStatus.PENDING) {
+            return;
+        }
+        lifecycle.heartbeat(file.getBatchId(), claimToken);
         byte[] content = contents.findById(fileId).orElseThrow(() -> new IllegalStateException("Import content missing")).getContent();
+        RowHeartbeat heartbeat = new RowHeartbeat(() -> lifecycle.heartbeat(file.getBatchId(), claimToken));
         try {
-            importRows(file, TabularFileReader.read(content), started);
+            importRows(file, TabularFileReader.read(content), heartbeat, started);
         } catch (FileRejectedException exception) {
             reject(file, exception, started);
         }
     }
 
-    private void importRows(ImportFile file, ParsedFile parsed, Instant started) {
-        ImportOutcome outcome = importDataset(file, parsed);
+    private void importRows(ImportFile file, ParsedFile parsed, RowHeartbeat heartbeat, Instant started) {
+        ImportOutcome outcome = importDataset(file, parsed, heartbeat);
         diagnostics.saveAll(outcome.diagnostics().stream().map(diagnostic -> new ImportDiagnostic(file.getId(), diagnostic)).toList());
         UpsertResult upsert = outcome.upsert();
         ProcessingCounts counts = new ProcessingCounts(parsed.rows().size(), upsert.created(), upsert.updated(),
@@ -58,10 +65,10 @@ public class ImportFileProcessor {
         logProcessed(file, parsed, counts, started);
     }
 
-    private ImportOutcome importDataset(ImportFile file, ParsedFile parsed) {
+    private ImportOutcome importDataset(ImportFile file, ParsedFile parsed, RowHeartbeat heartbeat) {
         return switch (parsed.type().mode()) {
-            case ACTIVITY -> activityDatasets.importFile(file, parsed);
-            case SNAPSHOT, APPEND -> sourceRecordDatasets.importFile(file, parsed);
+            case ACTIVITY -> activityDatasets.importFile(file, parsed, heartbeat);
+            case SNAPSHOT, APPEND -> sourceRecordDatasets.importFile(file, parsed, heartbeat);
             case SPEC -> new ImportOutcome(List.of(DirectorySpec.verify(parsed.header())), new UpsertResult(0, 0, 0),
                     0, FilePeriod.none());
         };
@@ -78,7 +85,7 @@ public class ImportFileProcessor {
                 .addKeyValue("fileId", file.getId())
                 .addKeyValue("reason", exception.code())
                 .addKeyValue("errorClass", exception.getClass().getSimpleName())
-                .addKeyValue("durationMs", elapsedMillis(started))
+                .addKeyValue("durationMs", Elapsed.millis(clock, started))
                 .log("import.file.processed");
     }
 
@@ -95,7 +102,7 @@ public class ImportFileProcessor {
                 .addKeyValue("recordsUnchanged", counts.unchanged())
                 .addKeyValue("rowsRejected", counts.rejected())
                 .addKeyValue("rowsWithWarnings", counts.rowsWithWarnings())
-                .addKeyValue("durationMs", elapsedMillis(started))
+                .addKeyValue("durationMs", Elapsed.millis(clock, started))
                 .log("import.file.processed");
     }
 
@@ -105,9 +112,5 @@ public class ImportFileProcessor {
                 .map(RowDiagnostic::rowNumber)
                 .distinct()
                 .count();
-    }
-
-    private long elapsedMillis(Instant started) {
-        return Duration.between(started, clock.instant()).toMillis();
     }
 }

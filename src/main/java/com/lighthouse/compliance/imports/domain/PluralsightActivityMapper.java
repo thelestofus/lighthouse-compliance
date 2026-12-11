@@ -25,11 +25,6 @@ public final class PluralsightActivityMapper implements ActivityRowMapper {
     private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
 
     @Override
-    public ActivityProvider provider() {
-        return ActivityProvider.PLURALSIGHT;
-    }
-
-    @Override
     public MappedRow map(CsvRow row, FileContext context) {
         RowReader reader = new RowReader(row);
         String email = reader.email(EMAIL);

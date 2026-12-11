@@ -18,10 +18,10 @@ class SourceRecordDatasetImporter {
 
     private final SourceRecordImporter sourceRecordImporter;
 
-    ImportOutcome importFile(ImportFile file, ParsedFile parsed) {
+    ImportOutcome importFile(ImportFile file, ParsedFile parsed, RowHeartbeat heartbeat) {
         List<MappedSourceRow> mapped = parsed.rows().stream().map(row -> SourceRecordMapper.map(parsed.type(), row)).toList();
         AcceptedSourceRows accepted = AcceptedSourceRows.rejectingRepeatedKeys(mapped);
-        UpsertResult upsert = sourceRecordImporter.importRows(file.getId(), parsed.type(), accepted.rows());
+        UpsertResult upsert = sourceRecordImporter.importRows(file.getId(), parsed.type(), accepted.rows(), heartbeat);
         List<RowDiagnostic> diagnostics = new ArrayList<>(parsed.diagnostics());
         mapped.forEach(row -> diagnostics.addAll(row.diagnostics()));
         diagnostics.addAll(accepted.diagnostics());

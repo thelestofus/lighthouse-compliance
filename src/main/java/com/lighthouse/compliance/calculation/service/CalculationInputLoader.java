@@ -29,7 +29,7 @@ public class CalculationInputLoader {
     public CalculationInputs load() {
         return new CalculationInputs(
                 rows(DatasetType.HR_EMPLOYEES),
-                rows(DatasetType.HR_MOVEMENTS).stream().map(CalculationInputLoader::movement).toList(),
+                movements(),
                 rows(DatasetType.HR_CONTRACT_HISTORY),
                 rows(DatasetType.STRUCTURE_REFERENCE).stream().map(row -> row.getOrDefault("BU KLx 360", "").strip())
                         .filter(unit -> !unit.isEmpty()).collect(Collectors.toSet()),
@@ -39,7 +39,11 @@ public class CalculationInputLoader {
                 activities.findAll().stream().map(CalculationInputLoader::activity).toList());
     }
 
-    private List<Map<String, String>> rows(DatasetType type) {
+    public List<MovementInput> movements() {
+        return rows(DatasetType.HR_MOVEMENTS).stream().map(CalculationInputLoader::movement).toList();
+    }
+
+    public List<Map<String, String>> rows(DatasetType type) {
         return records.findByDatasetTypeAndPresentInLatestTrue(type).stream()
                 .sorted(Comparator.comparingInt(SourceRecord::getSourceOrder).thenComparing(SourceRecord::getNaturalKey))
                 .map(SourceRecord::getValues)

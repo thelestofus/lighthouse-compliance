@@ -8,8 +8,4 @@ public record MappedRow(int rowNumber, Optional<NormalizedActivity> activity, Li
     public boolean rejected() {
         return activity.isEmpty();
     }
-
-    public boolean hasWarnings() {
-        return diagnostics.stream().anyMatch(diagnostic -> diagnostic.severity() == Severity.WARNING);
-    }
 }

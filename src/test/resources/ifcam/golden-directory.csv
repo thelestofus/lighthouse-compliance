@@ -1,0 +1,15 @@
+﻿ExternalId;Login;LastName;FirstName;Mail;Import_DomainExternalId;Structures.Structure.ExternalId;Import_CodeProfils;Prefix;PositionTitle;JobStartedOn#;Category;ManagerExternalId#;Code;PasswordClear!;Gender;BornOn;DomainStartedOn#;StartedOn#;FinishedOn#;Language!;OptionalField1;OptionalField2;OptionalField3;OptionalField4#;OptionalEnumField4#;OptionalField5;ImportName
+IPRM;prm@example.invalid;Prm;Pat;prm@example.invalid;462;KLx_CACIB;Apprenant;2;PRM;01/01/2020;KLx_Int;;K001;;2;01/01/1990;;;;2;;;;GRB|GRC|GRD;1;;Generic
+I2;mgr@example.invalid;Mgr;Max;mgr@example.invalid;462;KLx_CACIB;Apprenant;2;Consultant;01/01/2021;KLx_Int;IPRM;K002;;2;01/01/1990;;;;2;;;;GRB|GRC;1;;Generic
+I1;una@example.invalid;Changed;Una;una@example.invalid;462;KLx_CACIB;Apprenant;2;Consultant;01/01/2022;KLx_Int;I2;K003;;2;01/01/1990;;;;2;;;;GRB|GRC;1;;Generic
+I4;abe@example.invalid;Sent;Abe;abe@example.invalid;462;KLx_CACIB;Apprenant;2;Consultant;01/01/2022;KLx_Int;I2;K005;;2;01/01/1990;;;;2;;;;GRB|GRC;1;;Generic
+I5;uno@example.invalid;Known;Uno;uno@example.invalid;462;KLx_CACIB;Apprenant;2;Consultant;01/01/2022;KLx_Int;I2;K008;;2;01/01/1990;;;;2;;;;GRB|GRC;1;;Generic
+I6;ina@example.invalid;Tern;Ina;ina@example.invalid;462;KLx_CACIB;Apprenant;2;Consultant;02/12/2026;KLx_Int;I2;K006;;2;01/01/1990;;;;2;;;;GRB|GRC;1;;Generic
+I7;mia@example.invalid;Nager;Mia;mia@example.invalid;462;KLx_CACIB;Apprenant;2;Consultant;01/01/2022;KLx_Int;I2;K007;;2;01/01/1990;;;;2;;;;GRB|GRC;1;;Generic
+I8;bea@example.invalid;Ucha;Bea;bea@example.invalid;462;KLx_CACIB;Apprenant;2;Consultant;01/01/2022;KLx_Int;I2;K009;;2;01/01/1990;;;;2;;;;GRB|GRC;1;;Generic
+I10;dora@example.invalid;Data;Dora;dora@example.invalid;462;KLx_CACIB;Apprenant;2;Senior Specialist;01/01/2022;KLx_Int;I2;K010;;2;01/01/1990;;;;2;;;;GRB|GRC;1;;Generic
+I11;cy1@example.invalid;Cleone;Cy;cy1@example.invalid;462;KLx_CACIB;Apprenant;2;Consultant;01/01/2022;KLx_Int;;K011;;2;01/01/1990;;;;2;;;;GRB|GRC;1;;Generic
+I12;cy2@example.invalid;Cletwo;Cy;cy2@example.invalid;462;KLx_CACIB;Apprenant;2;Consultant;01/01/2022;KLx_Int;I11;K012;;2;01/01/1990;;;;2;;;;GRB|GRC;1;;Generic
+I13;fay@example.invalid;Back;Fay;fay@example.invalid;462;KLx_CACIB;Apprenant;2;Consultant;01/01/2022;KLx_Int;IPRM;K013;;2;01/01/1990;;;;2;;;;GRB|GRC;1;;Generic
+I14;mo@example.invalid;Ved;Mo;mo@example.invalid;462;KLx_CACIB;Apprenant;2;Consultant;01/01/2022;KLx_Int;IPRM;K014;;2;01/01/1990;;;;2;;;;GRB|GRC;1;;Generic
+NEW-K900;new@example.invalid;New Joiner;Nina;new@example.invalid;462;KLx_AZQORE;Apprenant;2;Analyst;02/12/2026;KLx_Int;I2;K900;;2;01/01/1990;;;;2;;;;GRA|GRB|GRC;1;;Generic

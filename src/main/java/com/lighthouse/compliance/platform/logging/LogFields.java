@@ -11,7 +11,8 @@ public final class LogFields {
             "batchId", "fileId", "provider", "datasetType", "filesTotal", "filesProcessed",
             "rowsRead", "recordsCreated", "recordsUpdated", "recordsUnchanged", "rowsRejected", "rowsWithWarnings",
             "errorClass", "dependency", "objectKey", "role", "reason", "limit", "retryAfterSeconds",
-            "model", "tool", "inputTokens", "outputTokens", "count", "attempt", "scenarioId", "runId");
+            "model", "tool", "inputTokens", "outputTokens", "count", "attempt", "scenarioId", "runId",
+            "kept", "added", "removed", "exceptions", "fieldChanges", "quarantined");
 
     private LogFields() {
     }
