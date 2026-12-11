@@ -1,0 +1,14 @@
+package com.lighthouse.compliance.ifcam.domain;
+
+public enum ExceptionCode {
+    ABSENT_FROM_HR,
+    DUPLICATE_IDENTITY,
+    UNKNOWN_BU_PRESERVED,
+    UNKNOWN_BU_QUARANTINED,
+    MISSING_CODE_QUARANTINED,
+    GENERATED_ID_CONFLICT,
+    PIFOR_NOT_RESOLVED,
+    MANAGER_EMPTY,
+    MANAGER_REFERENCE_CLEARED,
+    MANAGER_CYCLE
+}

@@ -1,0 +1,16 @@
+﻿ExternalId,Action,Field,Before,After
+I3,Removed,*,"{""ExternalId"":""I3"",""Login"":""dan@example.invalid"",""LastName"":""Parted"",""FirstName"":""Dan"",""Mail"":""dan@example.invalid"",""Import_DomainExternalId"":""462"",""Structures.Structure.ExternalId"":""KLx_CACIB"",""Import_CodeProfils"":""Apprenant"",""Prefix"":""2"",""PositionTitle"":""Consultant"",""JobStartedOn#"":""01/01/2022"",""Category"":""KLx_Int"",""ManagerExternalId#"":""I2"",""Code"":""K004"",""PasswordClear!"":"""",""Gender"":""2"",""BornOn"":""01/01/1990"",""DomainStartedOn#"":"""",""StartedOn#"":"""",""FinishedOn#"":"""",""Language!"":""2"",""OptionalField1"":"""",""OptionalField2"":"""",""OptionalField3"":"""",""OptionalField4#"":""GRB|GRC"",""OptionalEnumField4#"":""1"",""OptionalField5"":"""",""ImportName"":""Generic""}",
+I6,Modified,Login,old@example.invalid,ina@example.invalid
+I6,Modified,Mail,old@example.invalid,ina@example.invalid
+I6,Modified,JobStartedOn#,15/01/2024,02/12/2026
+I6,Modified,Category,KLx_Ext,KLx_Int
+I6,Modified,Code,X006,K006
+I6,Modified,OptionalField4#,GRC,GRB|GRC
+I7,Modified,ManagerExternalId#,IPRM,I2
+I8,Modified,Structures.Structure.ExternalId,KLx_AZQORE,KLx_CACIB
+I8,Modified,OptionalField4#,GRA|GRB|GRC,GRB|GRC
+I10,Modified,PositionTitle,Project Manager,Senior Specialist
+I11,Modified,ManagerExternalId#,I12,
+I13,Modified,ManagerExternalId#,I99,IPRM
+I14,Modified,ManagerExternalId#,I3,IPRM
+NEW-K900,Added,*,,"{""ExternalId"":""NEW-K900"",""Login"":""new@example.invalid"",""LastName"":""New Joiner"",""FirstName"":""Nina"",""Mail"":""new@example.invalid"",""Import_DomainExternalId"":""462"",""Structures.Structure.ExternalId"":""KLx_AZQORE"",""Import_CodeProfils"":""Apprenant"",""Prefix"":""2"",""PositionTitle"":""Analyst"",""JobStartedOn#"":""02/12/2026"",""Category"":""KLx_Int"",""ManagerExternalId#"":""I2"",""Code"":""K900"",""PasswordClear!"":"""",""Gender"":""2"",""BornOn"":""01/01/1990"",""DomainStartedOn#"":"""",""StartedOn#"":"""",""FinishedOn#"":"""",""Language!"":""2"",""OptionalField1"":"""",""OptionalField2"":"""",""OptionalField3"":"""",""OptionalField4#"":""GRA|GRB|GRC"",""OptionalEnumField4#"":""1"",""OptionalField5"":"""",""ImportName"":""Generic""}"

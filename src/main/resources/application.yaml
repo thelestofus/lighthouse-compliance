@@ -74,3 +74,11 @@ lighthouse:
     ifcam-minutes-comma: THOUSANDS_SEPARATOR
     scheduler:
       enabled: true
+  ifcam:
+    fallback-manager-id: I9000035
+    new-id-prefix: NEW-
+    domain-external-id: "462"
+    new-profile: Apprenant
+    default-language: "2"
+    position-title-column: Job Title
+    empty-manager-policy: KEEP_PREVIOUS
