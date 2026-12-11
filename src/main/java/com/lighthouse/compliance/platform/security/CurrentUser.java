@@ -24,6 +24,6 @@ public class CurrentUser {
                 .orElseThrow(() -> new AccessDeniedException("No single application role"));
         String subject = token.getToken().getSubject();
         String username = Optional.ofNullable(token.getToken().getClaimAsString("preferred_username")).orElse(subject);
-        return new AuthenticatedUser(subject, username, role);
+        return new AuthenticatedUser(subject, username, token.getToken().getClaimAsString("email"), role);
     }
 }
