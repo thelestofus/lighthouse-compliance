@@ -45,6 +45,11 @@ public final class Json {
         return (Boolean) context.read(path);
     }
 
+    public List<String> texts(String path) {
+        List<?> values = context.read(path);
+        return values.stream().map(value -> value == null ? null : String.valueOf(value)).toList();
+    }
+
     public int size(String path) {
         List<?> value = context.read(path);
         return value.size();

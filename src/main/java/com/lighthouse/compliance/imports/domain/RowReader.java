@@ -28,10 +28,6 @@ final class RowReader {
         }
     }
 
-    int rowNumber() {
-        return row.rowNumber();
-    }
-
     String text(String column) {
         String value = row.value(column);
         if (value != null) {

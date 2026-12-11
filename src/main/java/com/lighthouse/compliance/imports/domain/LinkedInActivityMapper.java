@@ -32,11 +32,6 @@ public final class LinkedInActivityMapper implements ActivityRowMapper {
     private static final int HOURS_SCALE = 6;
 
     @Override
-    public ActivityProvider provider() {
-        return ActivityProvider.LINKEDIN_LEARNING;
-    }
-
-    @Override
     public MappedRow map(CsvRow row, FileContext context) {
         RowReader reader = new RowReader(row);
         String userId = reader.required(USER_ID);

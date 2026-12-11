@@ -1,5 +1,6 @@
 package com.lighthouse.compliance.platform.security;
 
+import java.util.Optional;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
@@ -18,13 +19,11 @@ public class CurrentUser {
         LighthouseRole role = token.getAuthorities().stream()
                 .map(GrantedAuthority::getAuthority)
                 .map(LighthouseRole::fromAuthority)
-                .flatMap(java.util.Optional::stream)
+                .flatMap(Optional::stream)
                 .findFirst()
                 .orElseThrow(() -> new AccessDeniedException("No single application role"));
-        return new AuthenticatedUser(
-                token.getToken().getSubject(),
-                token.getToken().getClaimAsString("preferred_username"),
-                token.getToken().getClaimAsString("email"),
-                role);
+        String subject = token.getToken().getSubject();
+        String username = Optional.ofNullable(token.getToken().getClaimAsString("preferred_username")).orElse(subject);
+        return new AuthenticatedUser(subject, username, role);
     }
 }

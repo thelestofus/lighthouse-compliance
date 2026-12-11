@@ -6,9 +6,9 @@ import com.lighthouse.compliance.imports.entity.FileStatus;
 import com.lighthouse.compliance.imports.entity.ImportBatch;
 import com.lighthouse.compliance.imports.entity.ImportFile;
 import com.lighthouse.compliance.imports.repository.ImportFileRepository;
+import com.lighthouse.compliance.platform.Elapsed;
 import com.lighthouse.compliance.platform.web.CorrelationId;
 import java.time.Clock;
-import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -28,17 +28,19 @@ public class ImportProcessingService {
     private final Clock clock;
 
     public void processNextBatch() {
-        lifecycle.claimNext().ifPresent(this::run);
+        lifecycle.claimNext().ifPresent(this::process);
     }
 
-    private void run(ImportBatch batch) {
+    public void process(ImportBatch batch) {
         MDC.put(CorrelationId.MDC_KEY, batch.getCorrelationId());
         Instant started = clock.instant();
         try {
             processPendingFiles(batch);
             calculations.recalculateBaselineAfterImport();
-            lifecycle.complete(batch.getId());
+            lifecycle.complete(batch.getId(), batch.getClaimToken());
             logCompleted(batch, started);
+        } catch (ClaimLostException exception) {
+            logClaimLost(batch);
         } catch (RuntimeException exception) {
             fail(batch, exception, started);
         } finally {
@@ -48,22 +50,36 @@ public class ImportProcessingService {
 
     private void processPendingFiles(ImportBatch batch) {
         for (ImportFile file : files.findByBatchIdAndStatusOrderByPosition(batch.getId(), FileStatus.PENDING)) {
-            fileProcessor.process(file.getId());
-            lifecycle.heartbeat(batch.getId());
+            fileProcessor.process(file.getId(), batch.getClaimToken());
+            lifecycle.heartbeat(batch.getId(), batch.getClaimToken());
         }
     }
 
     private void fail(ImportBatch batch, RuntimeException exception, Instant started) {
         String errorClass = exception.getClass().getSimpleName();
-        lifecycle.fail(batch.getId(), errorClass);
+        try {
+            lifecycle.fail(batch.getId(), batch.getClaimToken(), errorClass);
+        } catch (ClaimLostException lost) {
+            logClaimLost(batch);
+            return;
+        }
         log.atError()
                 .setCause(exception)
                 .addKeyValue("operation", "import.process")
-                .addKeyValue("outcome", "error")
+                .addKeyValue("outcome", "failed")
                 .addKeyValue("batchId", batch.getId())
                 .addKeyValue("errorClass", errorClass)
-                .addKeyValue("durationMs", elapsedMillis(started))
+                .addKeyValue("durationMs", Elapsed.millis(clock, started))
                 .log("import.batch.failed");
+    }
+
+    private void logClaimLost(ImportBatch batch) {
+        log.atWarn()
+                .addKeyValue("operation", "import.process")
+                .addKeyValue("outcome", "rejected")
+                .addKeyValue("batchId", batch.getId())
+                .addKeyValue("reason", "claim_lost")
+                .log("import.batch.claim_lost");
     }
 
     private void logCompleted(ImportBatch batch, Instant started) {
@@ -80,11 +96,7 @@ public class ImportProcessingService {
                 .addKeyValue("recordsUnchanged", totals.unchanged())
                 .addKeyValue("rowsRejected", totals.rejected())
                 .addKeyValue("rowsWithWarnings", totals.rowsWithWarnings())
-                .addKeyValue("durationMs", elapsedMillis(started))
+                .addKeyValue("durationMs", Elapsed.millis(clock, started))
                 .log("import.batch.completed");
-    }
-
-    private long elapsedMillis(Instant started) {
-        return Duration.between(started, clock.instant()).toMillis();
     }
 }

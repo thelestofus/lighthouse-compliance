@@ -13,6 +13,7 @@ import com.lighthouse.compliance.imports.repository.DiagnosticRow;
 import com.lighthouse.compliance.imports.repository.ImportBatchRepository;
 import com.lighthouse.compliance.imports.repository.ImportDiagnosticRepository;
 import com.lighthouse.compliance.imports.repository.ImportFileRepository;
+import com.lighthouse.compliance.platform.logging.ReadLog;
 import com.lighthouse.compliance.platform.web.ApiException;
 import java.util.List;
 import java.util.Map;
@@ -20,7 +21,6 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -29,7 +29,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
-@Slf4j
 public class ImportQueryService {
 
     private final ImportBatchRepository batches;
@@ -46,7 +45,7 @@ public class ImportQueryService {
         Optional<Map<UUID, Integer>> unmatched = unmatchedCounts.byFile(pageFiles.stream().map(ImportFile::getId).toList());
         List<BatchSummary> summaries = found.map(
                 batch -> mapper.batchSummary(batch, filesByBatch.getOrDefault(batch.getId(), List.of()), unmatched)).getContent();
-        logRead("import.batches", summaries.size());
+        ReadLog.success("import.batches", summaries.size());
         return mapper.page(found, summaries);
     }
 
@@ -54,7 +53,7 @@ public class ImportQueryService {
     public BatchView batch(UUID batchId) {
         ImportBatch batch = requireBatch(batchId);
         List<ImportFile> batchFiles = files.findByBatchIdOrderByPosition(batchId);
-        logRead("import.batch", batchFiles.size());
+        ReadLog.success("import.batch", batchFiles.size());
         return mapper.batchView(batch, batchFiles, diagnosticCounts(batchFiles),
                 unmatchedCounts.byFile(batchFiles.stream().map(ImportFile::getId).toList()));
     }
@@ -67,16 +66,8 @@ public class ImportQueryService {
             throw ApiException.notFound("Import file not found in this batch.");
         }
         Page<DiagnosticRow> found = diagnostics.search(batchId, fileId, severity, code, PageRequest.of(page, size));
-        logRead("import.diagnostics", found.getNumberOfElements());
+        ReadLog.success("import.diagnostics", found.getNumberOfElements());
         return mapper.page(found, found.map(mapper::diagnosticView).getContent());
-    }
-
-    private void logRead(String operation, int count) {
-        log.atDebug()
-                .addKeyValue("operation", operation)
-                .addKeyValue("outcome", "success")
-                .addKeyValue("count", count)
-                .log("import.read");
     }
 
     private ImportBatch requireBatch(UUID batchId) {

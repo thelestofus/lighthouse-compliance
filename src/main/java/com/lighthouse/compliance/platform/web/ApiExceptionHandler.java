@@ -3,14 +3,12 @@ package com.lighthouse.compliance.platform.web;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
 import java.util.Map;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
-import org.springframework.validation.FieldError;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
@@ -24,9 +22,8 @@ import org.springframework.web.multipart.support.MissingServletRequestPartExcept
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 @RestControllerAdvice
+@Slf4j
 public class ApiExceptionHandler {
-
-    private static final Logger LOG = LoggerFactory.getLogger(ApiExceptionHandler.class);
 
     @ExceptionHandler(ApiException.class)
     ResponseEntity<ProblemDetail> handleApi(ApiException exception, HttpServletRequest request) {
@@ -37,7 +34,7 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler(AccessDeniedException.class)
     ResponseEntity<ProblemDetail> handleDenied(AccessDeniedException exception, HttpServletRequest request) {
-        LOG.atWarn()
+        log.atWarn()
                 .addKeyValue("operation", "security.authorization")
                 .addKeyValue("outcome", "denied")
                 .addKeyValue("reason", "insufficient_role")
@@ -48,19 +45,28 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     ResponseEntity<ProblemDetail> handleInvalidBody(MethodArgumentNotValidException exception, HttpServletRequest request) {
-        List<Map<String, String>> errors = exception.getBindingResult().getFieldErrors().stream()
-                .map(ApiExceptionHandler::fieldError)
-                .toList();
-        ProblemDetail body = Problems.of(HttpStatus.BAD_REQUEST, "bad-request", "The request is invalid.", request.getRequestURI());
-        body.setProperty("errors", errors);
-        return ResponseEntity.badRequest().body(body);
+        return invalid(exception.getBindingResult().getFieldErrors().stream()
+                .map(error -> fieldError(error.getField(), error.getDefaultMessage()))
+                .toList(), request);
+    }
+
+    @ExceptionHandler(HandlerMethodValidationException.class)
+    ResponseEntity<ProblemDetail> handleInvalidParameters(HandlerMethodValidationException exception,
+            HttpServletRequest request) {
+        return invalid(exception.getParameterValidationResults().stream()
+                .flatMap(result -> result.getResolvableErrors().stream()
+                        .map(error -> fieldError(result.getMethodParameter().getParameterName(), error.getDefaultMessage())))
+                .toList(), request);
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    ResponseEntity<ProblemDetail> handleTypeMismatch(MethodArgumentTypeMismatchException exception, HttpServletRequest request) {
+        return invalid(List.of(fieldError(exception.getName(), "has an invalid value")), request);
     }
 
     @ExceptionHandler({
-        HandlerMethodValidationException.class,
         MissingServletRequestParameterException.class,
         MissingServletRequestPartException.class,
-        MethodArgumentTypeMismatchException.class,
         MultipartException.class
     })
     ResponseEntity<ProblemDetail> handleBadRequest(Exception exception, HttpServletRequest request) {
@@ -82,10 +88,10 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     ResponseEntity<ProblemDetail> handleUnexpected(Exception exception, HttpServletRequest request) {
-        LOG.atError()
+        log.atError()
                 .setCause(exception)
                 .addKeyValue("operation", "http.unhandled")
-                .addKeyValue("outcome", "error")
+                .addKeyValue("outcome", "failed")
                 .addKeyValue("route", RouteNames.of(request))
                 .addKeyValue("errorClass", exception.getClass().getName())
                 .log("http.unhandled");
@@ -96,7 +102,13 @@ public class ApiExceptionHandler {
         return ResponseEntity.status(status).body(Problems.of(status, type, detail, request.getRequestURI()));
     }
 
-    private static Map<String, String> fieldError(FieldError error) {
-        return Map.of("field", error.getField(), "reason", String.valueOf(error.getDefaultMessage()));
+    private static ResponseEntity<ProblemDetail> invalid(List<Map<String, String>> errors, HttpServletRequest request) {
+        ProblemDetail body = Problems.of(HttpStatus.BAD_REQUEST, "bad-request", "The request is invalid.", request.getRequestURI());
+        body.setProperty("errors", errors);
+        return ResponseEntity.badRequest().body(body);
+    }
+
+    private static Map<String, String> fieldError(String field, String reason) {
+        return Map.of("field", String.valueOf(field), "reason", String.valueOf(reason));
     }
 }
