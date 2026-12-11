@@ -21,14 +21,24 @@ public final class ObligationBuilder {
         this.evidence = evidence;
     }
 
-    public ObligationPlan build(Collection<PersonProfile> eligiblePeople, Map<String, String> groupByPerson) {
-        return piforObligations(eligiblePeople, groupByPerson);
+    public ObligationPlan build(Collection<PersonProfile> eligiblePeople, Map<String, String> groupByPerson,
+            List<MandatoryAssignment> assignments) {
+        Map<String, Obligation> obligations = new LinkedHashMap<>();
+        List<Finding> findings = new ArrayList<>();
+        addPifor(eligiblePeople, groupByPerson, obligations, findings);
+        assignments.forEach(assignment -> addMandatory(assignment, obligations));
+        return new ObligationPlan(List.copyOf(obligations.values()), findings);
     }
 
-    private ObligationPlan piforObligations(Collection<PersonProfile> people, Map<String, String> groupByPerson) {
-        Map<String, Obligation> obligations = new LinkedHashMap<>();
+    private void addMandatory(MandatoryAssignment assignment, Map<String, Obligation> obligations) {
+        Obligation obligation = new Obligation(assignment.personKey(), assignment.courseId(), ObligationKind.MANDATORY,
+                assignment.targetDate(), DeadlineSource.ASSIGNMENT_TARGET_DATE);
+        obligations.merge(key(obligation), obligation, ObligationBuilder::merge);
+    }
+
+    private void addPifor(Collection<PersonProfile> people, Map<String, String> groupByPerson, Map<String, Obligation> obligations,
+            List<Finding> findings) {
         Map<String, Integer> unmappedCodes = new TreeMap<>();
-        List<Finding> findings = new ArrayList<>();
         for (PersonProfile person : people) {
             for (String code : groupCodes.codes(groupByPerson.getOrDefault(person.key(), ""))) {
                 Optional<PiforMapping> mapping = catalog.mapping(code);
@@ -36,13 +46,12 @@ public final class ObligationBuilder {
                     unmappedCodes.merge(code, 1, Integer::sum);
                     continue;
                 }
-                obligation(person, mapping.get(), findings).ifPresent(obligation -> obligations.merge(
-                        person.key() + "|" + obligation.courseId(), obligation, ObligationBuilder::earliest));
+                obligation(person, mapping.get(), findings)
+                        .ifPresent(obligation -> obligations.merge(key(obligation), obligation, ObligationBuilder::merge));
             }
         }
         unmappedCodes.forEach((code, count) -> findings.add(new Finding(FindingCode.PIFOR_CODE_UNMAPPED, SubjectType.PIFOR_CODE,
                 code, "Unmapped for " + count + " people.")));
-        return new ObligationPlan(List.copyOf(obligations.values()), findings);
     }
 
     private Optional<Obligation> obligation(PersonProfile person, PiforMapping mapping, List<Finding> findings) {
@@ -60,7 +69,13 @@ public final class ObligationBuilder {
                 base.get().plusDays(mapping.initialDeadlineDays()), DeadlineSource.ENTRY_PLUS_DAYS));
     }
 
-    private static Obligation earliest(Obligation first, Obligation second) {
-        return second.deadline().isBefore(first.deadline()) ? second : first;
+    private static String key(Obligation obligation) {
+        return obligation.personKey() + "|" + obligation.courseId();
+    }
+
+    private static Obligation merge(Obligation first, Obligation second) {
+        Obligation earlier = second.deadline().isBefore(first.deadline()) ? second : first;
+        ObligationKind kind = first.kind() == second.kind() ? first.kind() : ObligationKind.PIFOR_AND_MANDATORY;
+        return new Obligation(earlier.personKey(), earlier.courseId(), kind, earlier.deadline(), earlier.deadlineSource());
     }
 }

@@ -13,6 +13,7 @@ public final class HrColumns {
     public static final String BUSINESS_UNIT = "Business Unit";
     public static final String ROLE = "Role";
     public static final String MANAGER_EMAIL = "Manager Email";
+    public static final String FULL_NAME = "Full Name";
 
     private HrColumns() {
     }

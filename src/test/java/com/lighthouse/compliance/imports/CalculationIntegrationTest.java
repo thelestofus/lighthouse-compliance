@@ -5,14 +5,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.lighthouse.compliance.support.Csv;
-import com.lighthouse.compliance.support.DatasetHeaders;
 import com.lighthouse.compliance.support.Json;
-import com.lighthouse.compliance.support.Xlsx;
-import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
-import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.TestPropertySource;
 
 @TestPropertySource(properties = {
@@ -27,49 +22,9 @@ class CalculationIntegrationTest extends AbstractImportIntegrationTest {
             + "\"reportingEnd\":\"2026-12-10\",\"shortCourseMaxHours\":20,\"trainingWarningDaysShort\":15,"
             + "\"trainingWarningDaysLong\":30,\"certificationWarningDays\":60,\"roleRegexMode\":\"CONTAINS\",\"currency\":\"EUR\"}";
 
-    private static List<Object> hrRow(String email, String active) {
-        return DatasetHeaders.columns(DatasetHeaders.HR).stream().map(column -> (Object) switch ((String) column) {
-            case "Email K Lx" -> email;
-            case "Is Active" -> active;
-            case "Employee Type" -> "Internal";
-            case "Business Unit" -> "CACIB";
-            case "Entry Date" -> "2026-01-05";
-            case "Role" -> "Analyst";
-            default -> "";
-        }).toList();
-    }
-
-    private static MockMultipartFile hr() {
-        return csv("hr.xlsx", Xlsx.workbook("Sheet1", List.of(
-                DatasetHeaders.columns(DatasetHeaders.HR), hrRow("ana@example.invalid", "true"), hrRow("bob@example.invalid", "false"))));
-    }
-
-    private static MockMultipartFile structures() {
-        return csv("structures.xlsx", Xlsx.workbook("Sheet1", List.of(
-                DatasetHeaders.columns(DatasetHeaders.STRUCTURES), List.<Object>of("CACIB", "Structure"))));
-    }
-
-    private static MockMultipartFile groups() {
-        return csv("groups.xlsx", Xlsx.workbook("IFCAM_PIFOR_List", List.of(
-                DatasetHeaders.columns(DatasetHeaders.PIFOR_GROUPS), List.<Object>of("KLx_Int", "Operational CACIB", "P1"))));
-    }
-
-    private static MockMultipartFile mapping() {
-        return csv("mapping.csv", Csv.withBom(DatasetHeaders.PIFOR_MAPPING + "\r\nP1,C1,PC1,30,\r\n"));
-    }
-
-    private static MockMultipartFile catalogue() {
-        return csv("catalogue.csv", Csv.withBom(DatasetHeaders.CATALOGUE + "\r\nC1,P,PC1,Title,Cat,2,10,true,,\r\n"));
-    }
-
-    private static MockMultipartFile supplementary() {
-        return csv("supplementary.csv", Csv.withBom(DatasetHeaders.SUPPLEMENTARY + "\r\n"
-                + "A1,ana@example.invalid,P,PC1,C1,100,2026-01-20,2026-01-18,2.5,,\r\n"
-                + "A2,ghost@example.invalid,P,PC1,C1,100,2026-01-20,2026-01-18,2.5,,\r\n"));
-    }
-
     private String importSyntheticFiles() throws Exception {
-        return importAndWait(hr(), structures(), groups(), mapping(), catalogue(), supplementary());
+        return importAndWait(SyntheticFiles.hr(), SyntheticFiles.structures(), SyntheticFiles.groups(), SyntheticFiles.mapping(),
+                SyntheticFiles.catalogue(), SyntheticFiles.supplementary());
     }
 
     private Json recalculate(String scenarioPath) throws Exception {

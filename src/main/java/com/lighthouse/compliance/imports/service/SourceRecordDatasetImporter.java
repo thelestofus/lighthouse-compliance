@@ -17,11 +17,13 @@ import org.springframework.stereotype.Component;
 class SourceRecordDatasetImporter {
 
     private final SourceRecordImporter sourceRecordImporter;
+    private final DatasetEventPublisher datasetEvents;
 
     ImportOutcome importFile(ImportFile file, ParsedFile parsed, RowHeartbeat heartbeat) {
         List<MappedSourceRow> mapped = parsed.rows().stream().map(row -> SourceRecordMapper.map(parsed.type(), row)).toList();
         AcceptedSourceRows accepted = AcceptedSourceRows.rejectingRepeatedKeys(mapped);
         UpsertResult upsert = sourceRecordImporter.importRows(file.getId(), parsed.type(), accepted.rows(), heartbeat);
+        datasetEvents.publish(file, parsed.type(), accepted.rows());
         List<RowDiagnostic> diagnostics = new ArrayList<>(parsed.diagnostics());
         mapped.forEach(row -> diagnostics.addAll(row.diagnostics()));
         diagnostics.addAll(accepted.diagnostics());

@@ -13,6 +13,8 @@ import org.springframework.data.repository.query.Param;
 
 public interface ObligationResultRepository extends JpaRepository<ObligationResult, UUID> {
 
+    List<ObligationResult> findByRunId(UUID runId);
+
     List<ObligationResult> findByRunIdAndPersonId(UUID runId, UUID personId);
 
     List<ObligationResult> findByRunIdAndPersonIdIn(UUID runId, Collection<UUID> personIds);

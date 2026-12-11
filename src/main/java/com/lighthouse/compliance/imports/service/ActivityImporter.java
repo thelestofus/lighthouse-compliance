@@ -25,6 +25,7 @@ class ActivityImporter {
 
     private final LearningActivityRepository activities;
     private final ActivitySourceRowRepository sourceRows;
+    private final ActivityLinkPublisher links;
     private final Clock clock;
 
     UpsertResult importRows(UUID fileId, ActivityProvider provider, List<AcceptedRow> rows, RowHeartbeat heartbeat) {
@@ -34,6 +35,7 @@ class ActivityImporter {
                 .map(row -> applyRow(fileId, row, existing.get(row.activity().naturalKey()), now, heartbeat))
                 .toList();
         activities.saveAllAndFlush(applied.stream().map(AppliedRow::activity).toList());
+        links.publish(applied.stream().filter(row -> row.outcome() != SourceOutcome.UNCHANGED).map(AppliedRow::activity).toList());
         sourceRows.saveAll(applied.stream()
                 .map(row -> new ActivitySourceRow(fileId, row.rowNumber(), row.activity().getId(), row.outcome()))
                 .toList());

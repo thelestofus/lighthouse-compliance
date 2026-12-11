@@ -7,7 +7,7 @@ import java.util.UUID;
 
 public record ActivityInput(UUID id, ActivityProvider provider, String sourceEmail, String contentId, String groupingCode,
         String courseId, LocalDate registrationEnd, boolean completed, LocalDate completedOn, BigDecimal progressPercent,
-        BigDecimal observedHours, LocalDate activityDate) {
+        BigDecimal observedHours, LocalDate activityDate, String requestId) {
 
     public boolean hasProgress() {
         return positive(progressPercent) || positive(observedHours);

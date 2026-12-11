@@ -29,6 +29,7 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
+import org.testcontainers.rabbitmq.RabbitMQContainer;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -46,6 +47,10 @@ abstract class AbstractImportIntegrationTest {
     @ServiceConnection
     static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17");
 
+    @Container
+    @ServiceConnection
+    static final RabbitMQContainer RABBIT = new RabbitMQContainer("rabbitmq:4.4.1-alpine");
+
     @Autowired
     MockMvc mockMvc;
 
@@ -59,6 +64,9 @@ abstract class AbstractImportIntegrationTest {
         jdbc.execute("TRUNCATE compliance.calculation_diagnostic, compliance.activity_identity, compliance.kpi_result, "
                 + "compliance.rate_result, compliance.obligation_result, compliance.person_result, compliance.calculation_run, "
                 + "compliance.person");
+        jdbc.execute("TRUNCATE compliance.outbox_event, compliance.processed_event, compliance.recalculation_request, "
+                + "compliance.published_completion, compliance.certification_projection, compliance.assignment_projection, "
+                + "compliance.request_projection");
         jdbc.execute("TRUNCATE compliance.source_record_row, compliance.source_record, compliance.learning_activity_source_row, compliance.learning_activity, "
                 + "compliance.import_diagnostic, compliance.import_file_content, compliance.import_file, "
                 + "compliance.import_batch, compliance.audit_event");

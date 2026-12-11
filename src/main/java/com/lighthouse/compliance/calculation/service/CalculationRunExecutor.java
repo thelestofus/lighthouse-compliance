@@ -37,6 +37,7 @@ public class CalculationRunExecutor {
     private final CalculationInputLoader inputs;
     private final PersonRegistry personRegistry;
     private final RunResultWriter writer;
+    private final RunEventPublisher runEvents;
     private final JsonDocuments json;
     private final AuditService audit;
     private final Clock clock;
@@ -55,7 +56,11 @@ public class CalculationRunExecutor {
                 .correlationId(CorrelationId.current())
                 .build());
         CalculationResult result = engine.calculate(inputs.load(), parameters);
-        writer.write(run.getId(), result, personRegistry.idsFor(result.population().people().stream().map(PersonProfile::key).toList()));
+        Map<String, UUID> personIds = personRegistry.idsFor(result.population().people().stream().map(PersonProfile::key).toList());
+        writer.write(run.getId(), result, personIds);
+        if (scenario.isBaseline()) {
+            runEvents.publish(run.getId(), Optional.ofNullable(scenario.getCurrentRunId()), parameters, result, personIds);
+        }
         RunStats stats = RunStatsFactory.of(result);
         Instant finished = clock.instant();
         run.complete(json.write(stats), finished);
