@@ -37,7 +37,7 @@ public record NormalizedActivity(
                 Objects.toString(sourcePersonRef), Objects.toString(sourceEmail), contentId,
                 Objects.toString(contentName), Objects.toString(contentType), Objects.toString(groupingCode),
                 Objects.toString(sessionLabel), dates.canonical(), Boolean.toString(completed), plain(progressPercent),
-                plain(observedHours), plain(estimatedHours), sourcePeriod.label(), new TreeMap<>(sourceValues).toString());
+                plain(observedHours), plain(estimatedHours), new TreeMap<>(sourceValues).toString());
         return Sha256.hex(canonical.getBytes(StandardCharsets.UTF_8));
     }
 

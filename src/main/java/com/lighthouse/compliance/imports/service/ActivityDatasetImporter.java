@@ -23,14 +23,14 @@ class ActivityDatasetImporter {
     private final ActivityImporter activityImporter;
     private final ImportProperties properties;
 
-    ImportOutcome importFile(ImportFile file, ParsedFile parsed) {
+    ImportOutcome importFile(ImportFile file, ParsedFile parsed, RowHeartbeat heartbeat) {
         var provider = parsed.type().activityProvider();
         FilePeriod period = FilePeriod.fromFileName(provider, file.getOriginalName());
         FileContext context = new FileContext(period, properties.ifcamMinutesComma());
         ActivityRowMapper mapper = ActivityRowMappers.forProvider(provider);
         List<MappedRow> mapped = parsed.rows().stream().map(row -> mapper.map(row, context)).toList();
         AcceptedRows accepted = AcceptedRows.separatingRepeatedKeys(mapped);
-        UpsertResult upsert = activityImporter.importRows(file.getId(), provider, accepted.rows());
+        UpsertResult upsert = activityImporter.importRows(file.getId(), provider, accepted.rows(), heartbeat);
         int rejected = (int) mapped.stream().filter(MappedRow::rejected).count();
         return new ImportOutcome(collectDiagnostics(parsed, period, mapped, accepted), upsert, rejected, period);
     }

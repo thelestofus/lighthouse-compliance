@@ -2,12 +2,21 @@ package com.lighthouse.compliance.imports.repository;
 
 import com.lighthouse.compliance.imports.entity.FileStatus;
 import com.lighthouse.compliance.imports.entity.ImportFile;
+import jakarta.persistence.LockModeType;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 public interface ImportFileRepository extends JpaRepository<ImportFile, UUID> {
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select f from ImportFile f where f.id = :id")
+    Optional<ImportFile> lockById(@Param("id") UUID id);
 
     List<ImportFile> findByBatchIdOrderByPosition(UUID batchId);
 

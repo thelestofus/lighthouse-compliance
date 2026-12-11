@@ -23,11 +23,6 @@ public final class SupplementaryActivityMapper implements ActivityRowMapper {
     private static final BigDecimal FULL_PROGRESS = BigDecimal.valueOf(100);
 
     @Override
-    public ActivityProvider provider() {
-        return ActivityProvider.SUPPLEMENTARY;
-    }
-
-    @Override
     public MappedRow map(CsvRow row, FileContext context) {
         RowReader reader = new RowReader(row);
         String activityId = reader.required(ACTIVITY_ID);

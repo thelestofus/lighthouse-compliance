@@ -91,7 +91,7 @@ class IfcamActivityMapperTest {
         assertThat(warnings.get(0).severity()).isEqualTo(Severity.WARNING);
         assertThat(warnings.get(0).rawValue()).isEqualTo("1,146");
         assertThat(warnings.get(0).outcome()).isEqualTo("READ_AS_THOUSANDS");
-        assertThat(mapped.hasWarnings()).isTrue();
+        assertThat(mapped.diagnostics()).anyMatch(diagnostic -> diagnostic.severity() == Severity.WARNING);
     }
 
     @Test

@@ -8,11 +8,11 @@ import com.lighthouse.compliance.imports.entity.ImportFileContent;
 import com.lighthouse.compliance.imports.repository.ImportBatchRepository;
 import com.lighthouse.compliance.imports.repository.ImportFileContentRepository;
 import com.lighthouse.compliance.imports.repository.ImportFileRepository;
+import com.lighthouse.compliance.platform.Elapsed;
 import com.lighthouse.compliance.platform.audit.AuditService;
 import com.lighthouse.compliance.platform.security.AuthenticatedUser;
 import com.lighthouse.compliance.platform.web.CorrelationId;
 import java.time.Clock;
-import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -49,7 +49,7 @@ public class ImportService {
                 .addKeyValue("outcome", "accepted")
                 .addKeyValue("batchId", batch.getId())
                 .addKeyValue("filesTotal", uploads.size())
-                .addKeyValue("durationMs", Duration.between(started, clock.instant()).toMillis())
+                .addKeyValue("durationMs", Elapsed.millis(clock, started))
                 .log("import.batch.accepted");
         return mapper.batchView(batch, stored, Map.of(), Optional.empty());
     }

@@ -4,10 +4,8 @@ import com.lighthouse.compliance.imports.domain.UploadedFile;
 import com.lighthouse.compliance.platform.web.ApiException;
 import java.io.IOException;
 import java.util.List;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.multipart.MultipartFile;
 
-@Slf4j
 final class MultipartUploads {
 
     private static final int MAX_NAME_LENGTH = 255;
@@ -24,7 +22,7 @@ final class MultipartUploads {
         String name = originalName == null ? "" : originalName;
         String baseName = name.substring(Math.max(name.lastIndexOf('/'), name.lastIndexOf('\\')) + 1);
         String cleaned = baseName.chars()
-                .filter(character -> !Character.isISOControl(character))
+                .filter(character -> !Character.isISOControl(character) && Character.getType(character) != Character.FORMAT)
                 .collect(StringBuilder::new, StringBuilder::appendCodePoint, StringBuilder::append)
                 .toString()
                 .strip();
@@ -36,12 +34,6 @@ final class MultipartUploads {
         try {
             return new UploadedFile(sanitizeName(part.getOriginalFilename()), part.getBytes());
         } catch (IOException exception) {
-            log.atWarn()
-                    .addKeyValue("operation", "import.start")
-                    .addKeyValue("outcome", "rejected")
-                    .addKeyValue("reason", "unreadable_upload")
-                    .addKeyValue("errorClass", exception.getClass().getSimpleName())
-                    .log("import.batch.rejected");
             throw ApiException.badRequest("The upload could not be read.");
         }
     }
