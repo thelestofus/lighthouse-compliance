@@ -1,0 +1,66 @@
+spring:
+  application:
+    name: compliance
+  datasource:
+    url: ${COMPLIANCE_DB_URL:jdbc:postgresql://localhost:5432/lighthouse?reWriteBatchedInserts=true}
+    username: ${COMPLIANCE_DB_USER:compliance_app}
+    password: ${COMPLIANCE_DB_PASSWORD}
+    hikari:
+      maximum-pool-size: 10
+      connection-timeout: 5000
+  flyway:
+    schemas: compliance
+    default-schema: compliance
+    create-schemas: true
+    locations: classpath:db/migration/{vendor}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        default_schema: compliance
+        jdbc:
+          batch_size: 200
+          time_zone: UTC
+        order_inserts: true
+        order_updates: true
+  servlet:
+    multipart:
+      max-file-size: 20MB
+      max-request-size: 60MB
+server:
+  port: ${COMPLIANCE_PORT:8081}
+  shutdown: graceful
+  tomcat:
+    max-swallow-size: 64MB
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+logging:
+  structured:
+    format:
+      console: com.lighthouse.compliance.platform.logging.StructuredJsonLogFormatter
+lighthouse:
+  environment: ${LIGHTHOUSE_ENVIRONMENT:local}
+  security:
+    issuer: ${LIGHTHOUSE_OIDC_ISSUER:http://localhost:8180/realms/lighthouse}
+    jwk-set-uri: ${LIGHTHOUSE_OIDC_JWK_SET_URI:http://localhost:8180/realms/lighthouse/protocol/openid-connect/certs}
+    audience: lighthouse-api
+  imports:
+    max-files-per-batch: 25
+    max-file-size: 20MB
+    max-batches-per-user: 6
+    user-window: PT10M
+    max-pending-batches: 3
+    stale-after: PT5M
+    poll-interval: PT2S
+    ifcam-minutes-comma: THOUSANDS_SEPARATOR
+    scheduler:
+      enabled: true

@@ -1,0 +1,7 @@
+﻿ExternalId;Employee code;ID;Last Name;First name;Date of Job entry - UTC Date;Date archivage;PresenceWitness;Eligibility;Email address;Contrat;Poste;Domaine;Str. niv 3;Str. niv 4;Str. niv 5;Str. niv 6;Str. niv 7;Manager;N+2;Code;Grouping code;Formation;Version;Learning mode;Import Name;ExternalId (Import code);Session;Session créée par;Modalité d'inscription;Start of registration;End of registration;Nbre mails;Success;Date de la première complétude;Meilleur score %;1er succès;Progression %;1ère complétude;Temps passé (min);Durée estimée (en minutes);Nbre accès;Dernier accès;Nbre d'inscriptions
+EXT-001;;;;;;;;;ana.silva@example.invalid;;;;;;;;;;;C100;G-C100;Synthetic course C100;;;;;Session C100;;;01/09/2026;31/12/2026;;Yes;05/10/2026 10:00;;;100;;90;120;;06/10/2026;
+EXT-002;;;;;;;;;bruno.costa@example.invalid;;;;;;;;;;;C100;G-C100;Synthetic course C100;;;;;Session C100;;;01/09/2026;31/12/2026;;No;;;;40;;30;120;;;
+EXT-003;;;;;;;;;carla.dias@example.invalid;;;;;;;;;;;C200;G-C200;Synthetic course C200;;;;;Session C200;;;01/09/2026;31/12/2026;;No;;;;50;12/10/2026;1,146;120;;;
+EXT-004;;;;;;;;;diego.rocha@example.invalid;;;;;;;;;;;C200;G-C200;Synthetic course C200;;;;;Session C200;;;01/09/2026;31/12/2026;;No;;;;0;;;120;;;
+EXT-005;;;;;;;;;elena.lima@example.invalid;;;;;;;;;;;C300;G-C300;Synthetic course C300;;;;;Session C300;;;01/09/2026;31/12/2026;;Yes;;;;100;;60;120;;;
+;;;;;;;;;fabio.nunes@example.invalid;;;;;;;;;;;C300;G-C300;Synthetic course C300;;;;;Session C300;;;01/09/2026;31/12/2026;;No;;;;0;;10;120;;;
