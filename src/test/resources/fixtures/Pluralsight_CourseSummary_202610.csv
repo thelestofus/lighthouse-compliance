@@ -1,0 +1,7 @@
+﻿AccountName,TeamName,FirstName,LastName,Email,Note,StartDate,ContentType,ContentId,ContentName,ContentDuration,LastViewDate,Year,Month,TotalHours,CompletionPercentage,Subjects,UserType,RoleType
+Synthetic Account,Team A,Ana,Example,ana.silva@example.invalid,,2026-10-01,Course,P1,Synthetic path P1,2,2026-10-10,2026,10,1.5,1,,,
+Synthetic Account,Team A,Bruno,Example,bruno.costa@example.invalid,,2026-10-01,Course,P1,Synthetic path P1,2,2026-10-10,2026,10,0.5,0.5,,,
+Synthetic Account,Team A,Carla,Example,carla.dias@example.invalid,,2026-10-01,Course,P2,Synthetic path P2,3,2026-10-10,2026,10,3,1,,,
+Synthetic Account,Team A,Diego,Example,diego.rocha@example.invalid,,2026-10-01,Course,P2,Synthetic path P2,3,2026-10-10,2026,10,0.25,0.1,,,
+Synthetic Account,Team A,Elena,Example,elena.lima@example.invalid,,2026-10-01,Course,P3,Synthetic path P3,1,2026-10-10,2026,10,0.5,1.2,,,
+Synthetic Account,Team A,Ana,Example,ana.silva@example.invalid,,2026-10-01,Course,P4,Synthetic path P4,1,2026-10-10,2026,10,,0,,,

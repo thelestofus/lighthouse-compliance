@@ -1,0 +1,7 @@
+﻿Name,Email,Unique User ID,Content Name,Content Provider,Content Type,Content ID,Hours Viewed (LinkedIn Learning and Organization Content Only),Percent Completed,Started (PST/PDT),Last Viewed During Time Range (PST/PDT),Completed At (PST/PDT),Total Assessments,Number of Assessments Completed,Skills,Course Name (LinkedIn Videos Only),Course ID (LinkedIn Videos Only),Groups (At Time Of Engagement),Groups (Current Membership)
+Ana Silva,ana.silva@example.invalid,U1,Synthetic lesson CT1,LinkedIn,COURSE,CT1,01:30:00,100%,"10/01/26, 9:00 AM","10/23/26, 8:18 AM","10/23/26, 8:18 AM",,,,,,,
+Bruno Costa,bruno.costa@example.invalid,U2,Synthetic lesson CT1,LinkedIn,COURSE,CT1,00:30:00,40%,"10/01/26, 9:00 AM","10/23/26, 8:18 AM",,,,,,,,
+Carla Dias,carla.dias@example.invalid,U3,Synthetic lesson CT2,LinkedIn,COURSE,CT2,,0%,"10/01/26, 9:00 AM","10/23/26, 8:18 AM",,,,,,,,
+Diego Rocha,diego.rocha@example.invalid,U4,Synthetic lesson CT2,LinkedIn,COURSE,CT2,2.5,40%,"10/01/26, 9:00 AM","10/23/26, 8:18 AM","10/25/26, 3:05 PM",,,,,,,
+Elena Lima,elena.lima@example.invalid,U5,Synthetic lesson CT3,LinkedIn,COURSE,CT3,00:10:00,150%,"10/01/26, 9:00 AM","10/23/26, 8:18 AM",,,,,,,,
+Ana Silva,ana.silva@example.invalid,U1,Synthetic lesson CT2,LinkedIn,COURSE,CT2,00:45:00,75%,"10/01/26, 9:00 AM","10/23/26, 8:18 AM",,,,,,,,
