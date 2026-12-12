@@ -7,11 +7,14 @@ import com.lighthouse.compliance.views.dto.TrainingViews.PersonRow;
 import com.lighthouse.compliance.views.service.DashboardFilter;
 import com.lighthouse.compliance.views.service.DashboardService;
 import com.lighthouse.compliance.views.service.PeopleService;
+import com.lighthouse.compliance.views.service.ReportingPeriod;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Size;
+import java.time.LocalDate;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -31,8 +34,10 @@ public class DashboardController {
     DashboardData dashboard(@RequestParam(required = false) UUID scenarioId,
             @RequestParam(required = false) @Size(max = 100) String bu,
             @RequestParam(required = false) @Size(max = 100) String category,
-            @RequestParam(required = false) UUID personId) {
-        return dashboard.dashboard(scenarioId, DashboardFilter.of(bu, category, personId));
+            @RequestParam(required = false) UUID personId,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        return dashboard.dashboard(scenarioId, DashboardFilter.of(bu, category, personId, ReportingPeriod.of(from, to)));
     }
 
     @GetMapping("/people")
