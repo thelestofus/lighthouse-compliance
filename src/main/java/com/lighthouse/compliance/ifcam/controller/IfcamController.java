@@ -1,5 +1,6 @@
 package com.lighthouse.compliance.ifcam.controller;
 
+import com.lighthouse.compliance.ifcam.dto.IfcamViews.ChangeItem;
 import com.lighthouse.compliance.ifcam.dto.IfcamViews.SyncDetail;
 import com.lighthouse.compliance.ifcam.dto.IfcamViews.SyncRequest;
 import com.lighthouse.compliance.ifcam.dto.IfcamViews.SyncSummary;
@@ -10,6 +11,7 @@ import com.lighthouse.compliance.platform.security.CurrentUser;
 import com.lighthouse.compliance.platform.web.CsvResponses;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Size;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -46,6 +48,13 @@ public class IfcamController {
     @GetMapping("/{syncId}")
     SyncDetail get(@PathVariable UUID syncId) {
         return queries.get(syncId);
+    }
+
+    @GetMapping("/{syncId}/changes")
+    Page<ChangeItem> changes(@PathVariable UUID syncId, @RequestParam(required = false) @Size(max = 200) String externalId,
+            @RequestParam(required = false) @Size(max = 200) String field, @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "50") @Min(1) @Max(200) int size) {
+        return queries.changes(syncId, externalId, field, page, size);
     }
 
     @GetMapping("/{syncId}/directory.csv")

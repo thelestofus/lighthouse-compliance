@@ -313,6 +313,8 @@ class ViewsApiIntegrationTest extends AbstractViewsIntegrationTest {
         Json firstPage = json(fetch(PEOPLE + "?size=4", training()).andExpect(status().isOk()));
         Json byState = json(fetch(PEOPLE + "?state=COMPLIANT", training()).andExpect(status().isOk()));
         Json byQuery = json(fetch(PEOPLE + "?q=BOB", training()).andExpect(status().isOk()));
+        Json byNameTokens = json(fetch(PEOPLE + "?q=Bob Ex", training()).andExpect(status().isOk()));
+        Json byReversedTokens = json(fetch(PEOPLE + "?q=Ex Bob", training()).andExpect(status().isOk()));
 
         assertThat(firstPage.integer("$.totalItems")).isEqualTo(6);
         assertThat(firstPage.integer("$.totalPages")).isEqualTo(2);
@@ -321,6 +323,9 @@ class ViewsApiIntegrationTest extends AbstractViewsIntegrationTest {
         assertThat(byState.text("$.items[0].name")).isEqualTo("ANA Example");
         assertThat(byState.text("$.items[0].state")).isEqualTo("Compliant");
         assertThat(byQuery.integer("$.totalItems")).isEqualTo(1);
+        assertThat(byNameTokens.integer("$.totalItems")).isEqualTo(1);
+        assertThat(byNameTokens.text("$.items[0].businessUnit")).isEqualTo("CACIB");
+        assertThat(byReversedTokens.integer("$.totalItems")).isZero();
         assertThat(byQuery.text("$.items[0].businessUnit")).isEqualTo("CACIB");
         assertThat(byQuery.integer("$.items[0].nonCompliant")).isEqualTo(1);
         fetch(PEOPLE + "?size=101", training()).andExpect(status().isBadRequest());

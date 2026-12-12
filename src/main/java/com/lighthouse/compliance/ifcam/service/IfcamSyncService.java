@@ -41,7 +41,6 @@ import org.springframework.transaction.annotation.Transactional;
 @Slf4j
 public class IfcamSyncService {
 
-    static final int DETAIL_CHANGE_LIMIT = 200;
     private static final String CSV = "text/csv";
 
     private final ScenarioRepository scenarios;
@@ -115,13 +114,13 @@ public class IfcamSyncService {
         exceptions.saveAll(result.exceptions().stream()
                 .map(item -> new IfcamSyncException(runId, item.externalId(), item.code().name(), item.field(), item.detail()))
                 .toList());
-        List<FieldChange> first = result.changes().stream().limit(DETAIL_CHANGE_LIMIT).toList();
-        changes.saveAll(IntStream.range(0, first.size()).mapToObj(index -> toChange(runId, index, first.get(index))).toList());
+        List<FieldChange> all = result.changes();
+        changes.saveAll(IntStream.range(0, all.size()).mapToObj(index -> toChange(runId, index, all.get(index))).toList());
     }
 
     private static IfcamSyncChange toChange(UUID runId, int index, FieldChange change) {
         return new IfcamSyncChange(runId, index, change.externalId(), change.action().name(), change.field(), change.before(),
-                change.after(), change.cause());
+                change.after(), change.cause(), change.origin());
     }
 
     private void logCompleted(IfcamSyncRun run, Instant started) {

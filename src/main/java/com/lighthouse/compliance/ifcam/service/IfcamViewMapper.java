@@ -1,5 +1,6 @@
 package com.lighthouse.compliance.ifcam.service;
 
+import com.lighthouse.compliance.ifcam.dto.IfcamViews.ChangeItem;
 import com.lighthouse.compliance.ifcam.dto.IfcamViews.ChangeView;
 import com.lighthouse.compliance.ifcam.dto.IfcamViews.Downloads;
 import com.lighthouse.compliance.ifcam.dto.IfcamViews.ExceptionView;
@@ -31,6 +32,12 @@ public class IfcamViewMapper {
     public ChangeView change(IfcamSyncChange change) {
         return new ChangeView(change.getExternalId(), change.getAction(), change.getField(), change.getBeforeValue(),
                 change.getAfterValue(), change.getCause());
+    }
+
+    public ChangeItem changeItem(IfcamSyncChange change) {
+        return new ChangeItem(change.getChangeOrder(), change.getExternalId(), change.getAction(), change.getField(),
+                change.getBeforeValue(), change.getAfterValue(), change.getCause(), change.getMovementId(), change.getSourceFile(),
+                change.getSourceRow());
     }
 
     public ExceptionView exception(IfcamSyncException exception) {

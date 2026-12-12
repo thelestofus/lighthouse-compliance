@@ -59,7 +59,7 @@ public class PeopleService {
             return null;
         }
         String escaped = text.toLowerCase(Locale.ROOT).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
-        return "%" + escaped + "%";
+        return "%" + escaped.replaceAll("\\s+", "%") + "%";
     }
 
     private static String blankToNull(String value) {
