@@ -45,7 +45,8 @@ public final class TrainingViews {
     public record DashboardCoverage(LocalDate ifcamExtract, DateRange linkedin, String pluralsight) {
     }
 
-    public record DashboardData(UUID runId, LocalDate referenceDate, DateRange interval, DashboardCoverage coverage,
+    public record DashboardData(UUID runId, LocalDate referenceDate, DateRange interval, DateRange reportingInterval,
+            DashboardCoverage coverage,
             Map<String, DashboardScopeData> scopes, List<BusinessUnitRow> businessUnits) {
     }
 
