@@ -1,7 +1,9 @@
 package com.lighthouse.compliance.ifcam.service;
 
+import com.lighthouse.compliance.ifcam.dto.IfcamViews.ChangeItem;
 import com.lighthouse.compliance.ifcam.dto.IfcamViews.SyncDetail;
 import com.lighthouse.compliance.ifcam.dto.IfcamViews.SyncSummary;
+import com.lighthouse.compliance.ifcam.entity.IfcamSyncChange;
 import com.lighthouse.compliance.ifcam.entity.IfcamSyncRun;
 import com.lighthouse.compliance.ifcam.repository.IfcamSyncChangeRepository;
 import com.lighthouse.compliance.ifcam.repository.IfcamSyncExceptionRepository;
@@ -23,6 +25,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Slf4j
 public class IfcamSyncQueries {
 
+    private static final int DETAIL_CHANGE_LIMIT = 200;
+
     private final IfcamSyncRunRepository runs;
     private final IfcamSyncExceptionRepository exceptions;
     private final IfcamSyncChangeRepository changes;
@@ -42,9 +46,18 @@ public class IfcamSyncQueries {
         IfcamSyncRun run = find(id);
         logOperation("ifcam.sync.get", 1);
         return new SyncDetail(mapper.summary(run),
-                changes.findBySyncRunIdOrderByChangeOrderAsc(id, PageRequest.of(0, IfcamSyncService.DETAIL_CHANGE_LIMIT)).stream()
+                changes.findBySyncRunIdOrderByChangeOrderAsc(id, PageRequest.of(0, DETAIL_CHANGE_LIMIT)).stream()
                         .map(mapper::change).toList(),
                 exceptions.findBySyncRunIdOrderByExternalIdAscCodeAsc(id).stream().map(mapper::exception).toList());
+    }
+
+    @Transactional(readOnly = true)
+    public Page<ChangeItem> changes(UUID id, String externalId, String field, int page, int size) {
+        find(id);
+        org.springframework.data.domain.Page<IfcamSyncChange> found = changes.findFiltered(id, filter(externalId), filter(field),
+                PageRequest.of(page, size));
+        logOperation("ifcam.sync.changes", found.getNumberOfElements());
+        return Page.of(found.map(mapper::changeItem).getContent(), page, size, found.getTotalElements());
     }
 
     @Transactional(readOnly = true)
@@ -61,6 +74,10 @@ public class IfcamSyncQueries {
         byte[] content = storage.get(key.apply(find(id))).orElseThrow(() -> ApiException.notFound("The file is no longer stored."));
         logOperation("ifcam.sync.download", 1);
         return content;
+    }
+
+    private static String filter(String value) {
+        return value == null || value.isBlank() ? null : value;
     }
 
     private IfcamSyncRun find(UUID id) {

@@ -26,6 +26,10 @@ public final class IfcamViews {
     public record ChangeView(String externalId, String type, String field, String before, String after, String cause) {
     }
 
+    public record ChangeItem(int changeOrder, String externalId, String action, String field, String before, String after, String cause,
+            String movementId, String sourceFile, Integer sourceRow) {
+    }
+
     public record ExceptionView(String externalId, String code, String field, String detail) {
     }
 

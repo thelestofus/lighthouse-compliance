@@ -1,5 +1,7 @@
 package com.lighthouse.compliance.ifcam.entity;
 
+import com.lighthouse.compliance.ifcam.domain.ChangeOrigin;
+import com.lighthouse.compliance.ifcam.domain.SourceRef;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -41,8 +43,17 @@ public class IfcamSyncChange {
 
     private String cause;
 
+    @Column(name = "source_file")
+    private String sourceFile;
+
+    @Column(name = "source_row")
+    private Integer sourceRow;
+
+    @Column(name = "movement_id")
+    private String movementId;
+
     public IfcamSyncChange(UUID syncRunId, int changeOrder, String externalId, String action, String field, String beforeValue,
-            String afterValue, String cause) {
+            String afterValue, String cause, ChangeOrigin origin) {
         this.syncRunId = syncRunId;
         this.changeOrder = changeOrder;
         this.externalId = externalId;
@@ -51,5 +62,8 @@ public class IfcamSyncChange {
         this.beforeValue = beforeValue;
         this.afterValue = afterValue;
         this.cause = cause;
+        this.movementId = origin.movementId().orElse(null);
+        this.sourceFile = origin.source().map(SourceRef::file).orElse(null);
+        this.sourceRow = origin.source().map(SourceRef::row).orElse(null);
     }
 }

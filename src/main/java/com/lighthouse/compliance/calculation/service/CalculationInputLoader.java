@@ -99,13 +99,20 @@ public class CalculationInputLoader {
     }
 
     public List<MovementInput> movements() {
-        return rows(DatasetType.HR_MOVEMENTS).stream().map(CalculationInputLoader::movement).toList();
+        return movements(records(DatasetType.HR_MOVEMENTS));
+    }
+
+    public List<MovementInput> movements(List<SourceRecord> movementRecords) {
+        return movementRecords.stream().map(SourceRecord::getValues).map(CalculationInputLoader::movement).toList();
     }
 
     public List<Map<String, String>> rows(DatasetType type) {
+        return records(type).stream().map(SourceRecord::getValues).toList();
+    }
+
+    public List<SourceRecord> records(DatasetType type) {
         return records.findByDatasetTypeAndPresentInLatestTrue(type).stream()
                 .sorted(Comparator.comparingInt(SourceRecord::getSourceOrder).thenComparing(SourceRecord::getNaturalKey))
-                .map(SourceRecord::getValues)
                 .toList();
     }
 

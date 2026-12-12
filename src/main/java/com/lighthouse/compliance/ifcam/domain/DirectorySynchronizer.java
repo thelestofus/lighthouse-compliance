@@ -32,9 +32,10 @@ public final class DirectorySynchronizer {
         DirectoryReconciler reconciler = new DirectoryReconciler(hr, rules);
         List<Slot> slots = reconciler.reconcile(previous.rows(), population);
         Map<String, String> movements = MovementCauses.byPersonKey(inputs.movements(), population, parameters.referenceDate());
+        OriginResolver origins = OriginResolver.of(inputs, previous.rows());
         return new Reconciliation(
                 slots.stream().filter(Slot::exported).map(Slot::row).toList(),
-                ChangeCalculator.calculate(slots, movements),
+                ChangeCalculator.calculate(slots, movements, origins),
                 reconciler.exceptions(),
                 previous.diagnostics(),
                 (int) slots.stream().filter(slot -> slot.exported() && slot.previous().isPresent()).count(),
