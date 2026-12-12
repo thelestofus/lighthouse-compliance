@@ -11,6 +11,15 @@ import org.springframework.data.repository.query.Param;
 public interface SourceRecordRowRepository extends JpaRepository<SourceRecordRow, UUID> {
 
     @Query("""
+            select r.naturalKey as naturalKey, s.rowNumber as rowNumber, r.values as values
+            from SourceRecordRow s
+            join SourceRecord r on r.id = s.recordId
+            where s.fileId = :fileId
+            order by s.rowNumber
+            """)
+    List<FileRecord> findFileRecords(@Param("fileId") UUID fileId);
+
+    @Query("""
             select s.recordId as ownerId, f.batchId as batchId, f.id as fileId, f.originalName as fileName,
                    s.rowNumber as rowNumber, s.outcome as outcome
             from SourceRecordRow s

@@ -83,6 +83,9 @@ public class ImportFile {
     @Column(name = "processed_at")
     private Instant processedAt;
 
+    @Column(name = "learning_publish_pending")
+    private boolean learningPublishPending;
+
     private ImportFile(UUID batchId, int position, UploadedFile upload) {
         this.batchId = batchId;
         this.position = position;
@@ -114,6 +117,14 @@ public class ImportFile {
     public void markRejected(Instant now) {
         this.status = FileStatus.REJECTED;
         this.processedAt = now;
+    }
+
+    public void requestLearningPublish() {
+        this.learningPublishPending = true;
+    }
+
+    public void completeLearningPublish() {
+        this.learningPublishPending = false;
     }
 
     public ProcessingCounts counts() {
