@@ -1,5 +1,6 @@
 package com.lighthouse.compliance.imports.service;
 
+import com.lighthouse.compliance.calculation.repository.UnmatchedSourceRow;
 import com.lighthouse.compliance.imports.domain.Severity;
 import com.lighthouse.compliance.imports.dto.ImportViews;
 import com.lighthouse.compliance.imports.dto.ImportViews.ActivitySource;
@@ -12,6 +13,7 @@ import com.lighthouse.compliance.imports.dto.ImportViews.DiagnosticView;
 import com.lighthouse.compliance.imports.dto.ImportViews.FileView;
 import com.lighthouse.compliance.imports.dto.ImportViews.ProviderSummary;
 import com.lighthouse.compliance.imports.dto.ImportViews.SourceRecordView;
+import com.lighthouse.compliance.imports.dto.ImportViews.UnmatchedRowView;
 import com.lighthouse.compliance.imports.entity.FileStatus;
 import com.lighthouse.compliance.imports.entity.ImportBatch;
 import com.lighthouse.compliance.imports.entity.ImportFile;
@@ -36,6 +38,12 @@ import org.springframework.stereotype.Component;
 public class ImportViewMapper {
 
     private static final DiagnosticCounts NO_DIAGNOSTICS = new DiagnosticCounts(0, 0, 0);
+
+    public UnmatchedRowView unmatchedRowView(UnmatchedSourceRow row) {
+        return new UnmatchedRowView(row.getFileId(), row.getFileName(), row.getRowNumber(), row.getStatus().name(),
+                row.getProvider().name(), row.getSourceEmail(), row.getContentId(), row.getContentName(),
+                row.getActivityDate(), row.getObservedHours(), row.isCompleted());
+    }
 
     public <T> ImportViews.Page<T> page(Page<?> source, List<T> items) {
         return ImportViews.Page.of(items, source.getNumber(), source.getSize(), source.getTotalElements());
