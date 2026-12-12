@@ -1,6 +1,7 @@
 package com.lighthouse.compliance.imports;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.lighthouse.compliance.support.Json;
@@ -164,6 +165,67 @@ class ViewsApiIntegrationTest extends AbstractViewsIntegrationTest {
     }
 
     @Test
+    void trainingOpensTheDetailOfAnyActivePerson() throws Exception {
+        Json bob = json(fetch(PEOPLE + "/" + personId("bob"), training()).andExpect(status().isOk()));
+        Json managerView = json(fetch(TEAM + "/" + personId("bob"), manager("mgra")).andExpect(status().isOk()));
+
+        assertThat(bob.text("$.person.id")).isEqualTo(personId("bob"));
+        assertThat(bob.text("$.person.name")).isEqualTo("BOB Example");
+        assertThat(bob.text("$.person.jobTitle")).isEqualTo("Engineer");
+        assertThat(bob.text("$.person.businessUnit")).isEqualTo("CACIB");
+        assertThat(bob.text("$.person.category")).isEqualTo("KLx_Int");
+        assertThat(bob.text("$.person.state")).isEqualTo("Non-Compliant");
+        assertThat(bob.integer("$.person.obligations")).isEqualTo(1);
+        assertThat(bob.integer("$.person.nonCompliant")).isEqualTo(1);
+        assertThat(bob.integer("$.person.atRisk")).isZero();
+        assertThat(bob.integer("$.person.compliant")).isZero();
+        assertThat(bob.text("$.referenceDate")).isEqualTo("2026-12-10");
+        assertThat(bob.text("$.detail.personId")).isEqualTo(personId("bob"));
+        assertThat(bob.text("$.detail.profile.team")).isEqualTo("Core");
+        assertThat(bob.text("$.detail.profile.entryDate")).isEqualTo("2026-01-05");
+        assertThat(bob.text("$.detail.profile.manager")).isEqualTo("MGRA Example");
+        assertThat(bob.integer("$.detail.headline.overdue")).isEqualTo(1);
+        assertThat(bob.size("$.detail.obligations")).isEqualTo(1);
+        assertThat(bob.text("$.detail.obligations[0].courseId")).isEqualTo("C1");
+        assertThat(bob.text("$.detail")).isEqualTo(managerView.text("$"));
+    }
+
+    @Test
+    void trainingSeesNoManagerForAPersonWithoutOne() throws Exception {
+        Json tina = json(fetch(PEOPLE + "/" + personId("tina"), training()).andExpect(status().isOk()));
+
+        assertThat(tina.text("$.person.name")).isEqualTo("TINA Example");
+        assertThat(tina.text("$.person.state")).isEqualTo("Non-Compliant");
+        assertThat(tina.integer("$.person.obligations")).isEqualTo(1);
+        assertThat(tina.text("$.detail.personId")).isEqualTo(personId("tina"));
+        assertThat(tina.text("$.detail.profile.team")).isEqualTo("Core");
+        assertThat(tina.isNull("$.detail.profile.manager")).isTrue();
+        assertThat(tina.size("$.detail.obligations")).isEqualTo(1);
+    }
+
+    @Test
+    void trainingGetsNotFoundForAnUnknownOrInactivePerson() throws Exception {
+        Json missing = json(fetch(PEOPLE + "/" + unknownId(), training()).andExpect(status().isNotFound()));
+        jdbc.update("UPDATE compliance.person_result SET active = false WHERE person_id = CAST(? AS uuid)", personId("cid"));
+        Json inactive = json(fetch(PEOPLE + "/" + personId("cid"), training()).andExpect(status().isNotFound()));
+
+        assertThat(missing.text("$.detail")).isEqualTo("Person not found.");
+        assertThat(inactive.text("$.detail")).isEqualTo("Person not found.");
+        fetch(PEOPLE + "/" + personId("cid") + "?scenarioId=" + unknownId(), training()).andExpect(status().isNotFound());
+        fetch(PEOPLE + "/not-a-uuid", training()).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void personDetailForTrainingIsForbiddenToOtherRolesAndRequiresAuthentication() throws Exception {
+        String path = PEOPLE + "/" + personId("bob");
+
+        for (var user : List.of(employee("bob"), manager("mgra"), finance())) {
+            fetch(path, user).andExpect(status().isForbidden());
+        }
+        mockMvc.perform(get(path)).andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void dashboardSummarizesTheCompanyByDefault() throws Exception {
         Json dashboard = json(fetch(DASHBOARD, training()).andExpect(status().isOk()));
 
@@ -205,8 +267,8 @@ class ViewsApiIntegrationTest extends AbstractViewsIntegrationTest {
         assertThat(byPerson.integer("$.scopes.all.headline.population")).isEqualTo(6);
         assertThat(byPerson.integer("$.scopes.person-" + personId("bob") + ".headline.nonCompliant")).isEqualTo(1);
         assertThat(byPerson.integer("$.scopes.person-" + personId("bob") + ".headline.population")).isEqualTo(1);
-        assertThat(byPerson.isNull("$.scopes.person-" + personId("bob") + ".status")).isTrue();
-        assertThat(byPerson.size("$.scopes.person-" + personId("bob") + ".kpis")).isZero();
+        assertThat(byPerson.integer("$.scopes.person-" + personId("bob") + ".status.completed")).isZero();
+        assertThat(byPerson.size("$.scopes.person-" + personId("bob") + ".kpis")).isEqualTo(9);
         fetch(DASHBOARD + "?personId=" + unknownId(), training()).andExpect(status().isNotFound());
         fetch(DASHBOARD + "?scenarioId=" + unknownId(), training()).andExpect(status().isNotFound());
     }

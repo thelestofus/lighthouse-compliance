@@ -40,6 +40,7 @@ public final class CalculationViews {
     }
 
     public record ScenarioView(UUID id, String name, String kind, ScenarioParameters parameters, UUID currentRunId,
-            String createdBy, Instant createdAt, Instant updatedAt, RunSummary currentRun) {
+            String createdBy, Instant createdAt, Instant updatedAt, RunSummary currentRun,
+            String parametersChangedBy, Instant parametersChangedAt) {
     }
 }

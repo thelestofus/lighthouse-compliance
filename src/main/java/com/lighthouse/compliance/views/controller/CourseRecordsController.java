@@ -2,6 +2,7 @@ package com.lighthouse.compliance.views.controller;
 
 import com.lighthouse.compliance.views.service.CourseRecords;
 import jakarta.validation.constraints.Size;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -17,9 +18,9 @@ public class CourseRecordsController {
 
     @GetMapping("/api/compliance/courses/{courseId}/records")
     @PreAuthorize("hasRole('TRAINING')")
-    CourseRecords.Summary get(@PathVariable @Size(max = 40) String courseId,
+    CourseRecords.Summary get(@RequestParam(required = false) UUID scenarioId, @PathVariable @Size(max = 40) String courseId,
             @RequestParam(defaultValue = "") @Size(max = 100) String provider,
             @RequestParam(defaultValue = "") @Size(max = 200) String contentId) {
-        return records.get(courseId, provider, contentId);
+        return records.get(scenarioId, courseId, provider, contentId);
     }
 }

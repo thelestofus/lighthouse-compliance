@@ -24,13 +24,13 @@ class CertificationProjector {
                 .orElseGet(() -> new CertificationProjection(payload.certificationId()));
         projection.apply(payload.personId(), payload.emailKey(), payload.name(), payload.issuer(), payload.obtainedDate(),
                 payload.expirationDate(), payload.roleRelevant(), payload.validationState(), payload.renewsCertificationId(),
-                envelope.eventId(), clock.instant());
+                payload.validatedOn(), envelope.eventId(), clock.instant());
         certifications.save(projection);
         recalculation.markDirty(envelope);
     }
 
     private record Payload(String certificationId, String personId, String emailKey, String name, String issuer,
             LocalDate obtainedDate, LocalDate expirationDate, boolean roleRelevant, String validationState,
-            String renewsCertificationId) {
+            String renewsCertificationId, LocalDate validatedOn) {
     }
 }

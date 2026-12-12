@@ -19,10 +19,11 @@ public class CalculationService {
 
     private final CalculationRunExecutor executor;
     private final CalculationFailureRecorder failures;
+    private final RecalculationGate gate;
     private final Clock clock;
 
     public RunSummary recalculate(AuthenticatedUser user, UUID scenarioId) {
-        return run(scenarioId, Optional.of(user));
+        return gate.run(() -> run(scenarioId, Optional.of(user)));
     }
 
     public void recalculateBaselineAfterImport() {

@@ -33,6 +33,11 @@ class LearningEventHandlers {
     }
 
     @Bean
+    EventHandler courseChanged(CourseProjector projector) {
+        return new RoutedEventHandler("learning.course.changed", projector::project);
+    }
+
+    @Bean
     EventHandler requestChanged(RequestProjector projector) {
         return new RoutedEventHandler("learning.request.changed", projector::project);
     }

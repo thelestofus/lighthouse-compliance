@@ -21,7 +21,10 @@ public class ScopeKpis {
     }
 
     public Optional<List<KpiResult>> of(CalculationRun run, DashboardFilter filter, Optional<List<KpiResult>> period) {
-        if (filter.personId() != null || filter.businessUnit() != null && filter.category() != null) {
+        if (filter.personId() != null) {
+            return Optional.of(periodKpis.calculatePerson(run, filter.period(), filter.personId()));
+        }
+        if (filter.businessUnit() != null && filter.category() != null) {
             return Optional.empty();
         }
         TraceScope scope = scopeOf(filter);

@@ -15,9 +15,11 @@ import com.lighthouse.compliance.platform.web.ApiException;
 import java.time.Clock;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,11 +29,13 @@ import org.springframework.transaction.annotation.Transactional;
 public class ScenarioService {
 
     private static final String TARGET_TYPE = "SCENARIO";
+    private static final long BUSY_RETRY_SECONDS = 10;
 
     private final ScenarioRepository scenarios;
     private final CalculationRunRepository runs;
     private final JsonDocuments json;
     private final AuditService audit;
+    private final SimulationQuota simulationQuota;
     private final Clock clock;
 
     @Transactional(readOnly = true)
@@ -50,6 +54,7 @@ public class ScenarioService {
 
     @Transactional
     public ScenarioView create(AuthenticatedUser user, String name) {
+        simulationQuota.requireAvailable();
         Scenario baseline = scenarios.findById(Scenario.BASELINE_ID).orElseThrow(ScenarioService::notFound);
         Scenario created = scenarios.save(Scenario.simulation(name.strip(), baseline.getParameters(), user.username(), clock.instant()));
         audit.record(user, "SCENARIO_CREATED", TARGET_TYPE, created.getId().toString(), "success", Map.of("name", created.getName()));
@@ -61,7 +66,7 @@ public class ScenarioService {
     public ScenarioView updateParameters(AuthenticatedUser user, UUID scenarioId, ScenarioParameters requested) {
         Scenario scenario = lockSimulation(scenarioId);
         String previous = scenario.getParameters();
-        scenario.changeParameters(json.write(validated(requested)), clock.instant());
+        scenario.changeParameters(json.write(validated(requested)), user.username(), clock.instant());
         audit.record(user, "SCENARIO_PARAMETERS_CHANGED", TARGET_TYPE, scenarioId.toString(), "success",
                 Map.of("old", previous, "new", scenario.getParameters()));
         logOperation("scenario.parameters", scenarioId, 1);
@@ -72,7 +77,7 @@ public class ScenarioService {
     public ScenarioView reset(AuthenticatedUser user, UUID scenarioId) {
         Scenario scenario = lockSimulation(scenarioId);
         String previous = scenario.getParameters();
-        scenario.changeParameters(json.write(ScenarioParameters.defaults()), clock.instant());
+        scenario.changeParameters(json.write(ScenarioParameters.defaults()), user.username(), clock.instant());
         audit.record(user, "SCENARIO_RESET", TARGET_TYPE, scenarioId.toString(), "success",
                 Map.of("old", previous, "new", scenario.getParameters()));
         logOperation("scenario.reset", scenarioId, 1);
@@ -88,11 +93,25 @@ public class ScenarioService {
     }
 
     private Scenario lockSimulation(UUID scenarioId) {
-        Scenario scenario = scenarios.lockById(scenarioId).orElseThrow(ScenarioService::notFound);
+        Scenario scenario = lockWithoutWaiting(scenarioId).orElseThrow(ScenarioService::notFound);
         if (scenario.isBaseline()) {
             throw ApiException.conflict("The baseline scenario cannot be changed.");
         }
         return scenario;
+    }
+
+    private Optional<Scenario> lockWithoutWaiting(UUID scenarioId) {
+        try {
+            return scenarios.lockByIdWithoutWaiting(scenarioId);
+        } catch (PessimisticLockingFailureException exception) {
+            log.atWarn()
+                    .addKeyValue("operation", "scenario.lock")
+                    .addKeyValue("outcome", "rate_limited")
+                    .addKeyValue("scenarioId", scenarioId)
+                    .addKeyValue("errorClass", exception.getClass().getSimpleName())
+                    .log("scenario.busy");
+            throw ApiException.tooManyRequests("The scenario is being recalculated. Try again shortly.", BUSY_RETRY_SECONDS);
+        }
     }
 
     private ScenarioParameters validated(ScenarioParameters requested) {
@@ -109,7 +128,8 @@ public class ScenarioService {
         return new ScenarioView(scenario.getId(), scenario.getName(), scenario.getKind().name(),
                 json.read(scenario.getParameters(), ScenarioParameters.class), scenario.getCurrentRunId(), scenario.getCreatedBy(),
                 scenario.getCreatedAt(), scenario.getUpdatedAt(),
-                currentRun == null ? null : RunSummaries.of(currentRun, json.read(currentRun.getCounts(), RunStats.class)));
+                currentRun == null ? null : RunSummaries.of(currentRun, json.read(currentRun.getCounts(), RunStats.class)),
+                scenario.getParametersChangedBy(), scenario.getParametersChangedAt());
     }
 
     private void logOperation(String operation, UUID scenarioId, int count) {

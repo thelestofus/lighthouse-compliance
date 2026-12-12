@@ -3,6 +3,7 @@ package com.lighthouse.compliance.views.service;
 import com.lighthouse.compliance.calculation.domain.ScopeType;
 import com.lighthouse.compliance.platform.web.ApiException;
 import java.util.Arrays;
+import java.util.UUID;
 
 public record TraceScope(ScopeType type, String key) {
 
@@ -10,6 +11,9 @@ public record TraceScope(ScopeType type, String key) {
 
     public static TraceScope of(ScopeType type, String key) {
         ScopeType resolved = type == null ? ScopeType.COMPANY : type;
+        if (resolved == ScopeType.PERSON) {
+            throw ApiException.badRequest("Use personId to trace a person.");
+        }
         if (resolved == ScopeType.COMPANY) {
             return new TraceScope(resolved, COMPANY_KEY);
         }
@@ -17,6 +21,10 @@ public record TraceScope(ScopeType type, String key) {
             throw ApiException.badRequest("scopeKey is required for scopeType " + resolved + ".");
         }
         return new TraceScope(resolved, key.strip());
+    }
+
+    public static TraceScope ofPerson(UUID personId) {
+        return new TraceScope(ScopeType.PERSON, personId.toString());
     }
 
     public TraceScope requireOneOf(ScopeType... allowed) {
@@ -32,6 +40,10 @@ public record TraceScope(ScopeType type, String key) {
 
     public String category() {
         return type == ScopeType.CATEGORY ? key : null;
+    }
+
+    public UUID personId() {
+        return type == ScopeType.PERSON ? UUID.fromString(key) : null;
     }
 
     public String course() {

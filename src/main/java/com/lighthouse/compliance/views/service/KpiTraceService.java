@@ -8,16 +8,15 @@ import com.lighthouse.compliance.calculation.domain.ScopeType;
 import com.lighthouse.compliance.calculation.entity.CalculationRun;
 import com.lighthouse.compliance.calculation.entity.ObligationResult;
 import com.lighthouse.compliance.calculation.entity.PersonResult;
-import com.lighthouse.compliance.calculation.entity.RateResult;
 import com.lighthouse.compliance.calculation.repository.ObligationResultRepository;
 import com.lighthouse.compliance.calculation.repository.PersonResultRepository;
-import com.lighthouse.compliance.calculation.repository.RateResultRepository;
 import com.lighthouse.compliance.imports.dto.ImportViews;
 import com.lighthouse.compliance.imports.dto.ImportViews.ActivitySource;
 import com.lighthouse.compliance.platform.web.ApiException;
 import com.lighthouse.compliance.views.domain.Percent;
 import com.lighthouse.compliance.views.domain.StateLabels;
 import com.lighthouse.compliance.views.dto.TrainingViews.KpiTrace;
+import com.lighthouse.compliance.views.service.TraceRates.Ratio;
 import com.lighthouse.compliance.views.dto.TrainingViews.TraceRecord;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -41,9 +40,9 @@ public class KpiTraceService {
             PersonState.COMPLIANT);
 
     private final RunLocator runs;
-    private final RateResultRepository rateResults;
     private final ObligationResultRepository obligationResults;
     private final PersonResultRepository personResults;
+    private final TraceRates rates;
     private final PersonDirectory people;
     private final Provenances provenances;
     private final ActivityTraces activityTraces;
@@ -55,6 +54,7 @@ public class KpiTraceService {
         String kpi = DashboardKpiFactory.codeOf(keyOrCode);
         CalculationRun run = scenarioId == null ? runs.baselineRun() : runs.currentRun(scenarioId);
         period.ifPresent(requested -> requested.requireNotAfter(run.getReferenceDate()));
+        requirePersonInRun(run, scope);
         KpiTrace trace = switch (kpi) {
             case KpiNames.COMPLIANCE_RATE -> obligationTrace(run, kpi, RateType.OBLIGATION, companyBuOrCategory(scope), pageable);
             case TRAINING_RATE -> obligationTrace(run, kpi, RateType.TRAINING, scope.requireOneOf(ScopeType.COURSE), pageable);
@@ -67,13 +67,19 @@ public class KpiTraceService {
         return trace;
     }
 
+    private void requirePersonInRun(CalculationRun run, TraceScope scope) {
+        if (scope.type() == ScopeType.PERSON && personResults.findByRunIdAndPersonId(run.getId(), scope.personId()).isEmpty()) {
+            throw ApiException.notFound("Person not found.");
+        }
+    }
+
     private static TraceScope companyBuOrCategory(TraceScope scope) {
-        return scope.requireOneOf(ScopeType.COMPANY, ScopeType.BU, ScopeType.CATEGORY);
+        return scope.requireOneOf(ScopeType.COMPANY, ScopeType.BU, ScopeType.CATEGORY, ScopeType.PERSON);
     }
 
     private KpiTrace obligationTrace(CalculationRun run, String kpi, RateType rateType, TraceScope scope, Pageable pageable) {
-        RateResult rate = rate(run, rateType, scope);
-        Page<ObligationResult> found = obligationResults.findInScope(run.getId(), scope.businessUnit(), scope.category(), null,
+        Ratio rate = rates.of(run, rateType, scope);
+        Page<ObligationResult> found = obligationResults.findInScope(run.getId(), scope.businessUnit(), scope.category(), scope.personId(),
                 scope.course(), pageable);
         Map<UUID, List<ActivitySource>> sources = provenances.ofActivities(found.stream()
                 .map(ObligationResult::getEvidenceActivityId).filter(id -> id != null).toList());
@@ -85,8 +91,8 @@ public class KpiTraceService {
     }
 
     private KpiTrace employeeTrace(CalculationRun run, String kpi, TraceScope scope, Pageable pageable) {
-        RateResult rate = rate(run, RateType.EMPLOYEE, scope);
-        Page<PersonResult> found = personResults.findInScopeWithStates(run.getId(), scope.businessUnit(), scope.category(), null,
+        Ratio rate = rates.of(run, RateType.EMPLOYEE, scope);
+        Page<PersonResult> found = personResults.findInScopeWithStates(run.getId(), scope.businessUnit(), scope.category(), scope.personId(),
                 APPLICABLE_STATES, pageable);
         Map<UUID, PersonCard> cards = people.cards(found.stream().map(PersonResult::getPersonId).toList());
         Map<UUID, ActivitySource> hrSources = provenances.latestOfRecords(cards.values().stream()
@@ -97,15 +103,10 @@ public class KpiTraceService {
         return rateTrace(run, kpi, scope, rate, found, records);
     }
 
-    private RateResult rate(CalculationRun run, RateType rateType, TraceScope scope) {
-        return rateResults.findByRunIdAndRateAndScopeTypeAndScopeKey(run.getId(), rateType, scope.type(), scope.key())
-                .orElseThrow(() -> ApiException.notFound("KPI not found."));
-    }
-
-    private static KpiTrace rateTrace(CalculationRun run, String kpi, TraceScope scope, RateResult rate, Page<?> found,
+    private static KpiTrace rateTrace(CalculationRun run, String kpi, TraceScope scope, Ratio rate, Page<?> found,
             List<TraceRecord> records) {
-        BigDecimal value = Percent.of(rate.getNumerator(), rate.getDenominator());
-        return new KpiTrace(kpi, scope.type().name(), scope.key(), run.getId(), value, rate.getNumerator(), rate.getDenominator(),
+        BigDecimal value = Percent.of(rate.numerator(), rate.denominator());
+        return new KpiTrace(kpi, scope.type().name(), scope.key(), run.getId(), value, rate.numerator(), rate.denominator(),
                 page(found, records));
     }
 

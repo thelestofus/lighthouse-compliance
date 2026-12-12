@@ -31,9 +31,11 @@ public class KpiTraceController {
     @GetMapping("/{kpi}/trace")
     KpiTrace trace(@PathVariable @Size(max = 60) String kpi, @RequestParam(required = false) UUID scenarioId,
             @RequestParam(required = false) ScopeType scopeType, @RequestParam(required = false) @Size(max = 100) String scopeKey,
+            @RequestParam(required = false) UUID personId,
             @RequestParam(defaultValue = "0") @Min(0) int page, @RequestParam(defaultValue = "50") @Min(1) @Max(100) int size,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
-        return traces.trace(kpi, scenarioId, TraceScope.of(scopeType, scopeKey), ReportingPeriod.of(from, to), PageRequest.of(page, size));
+        TraceScope scope = personId == null ? TraceScope.of(scopeType, scopeKey) : TraceScope.ofPerson(personId);
+        return traces.trace(kpi, scenarioId, scope, ReportingPeriod.of(from, to), PageRequest.of(page, size));
     }
 }

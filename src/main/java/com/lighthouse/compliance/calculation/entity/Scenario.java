@@ -43,6 +43,12 @@ public class Scenario {
     @Column(name = "created_at")
     private Instant createdAt;
 
+    @Column(name = "parameters_changed_by")
+    private String parametersChangedBy;
+
+    @Column(name = "parameters_changed_at")
+    private Instant parametersChangedAt;
+
     @Column(name = "updated_at")
     private Instant updatedAt;
 
@@ -66,8 +72,10 @@ public class Scenario {
         return kind == ScenarioKind.BASELINE;
     }
 
-    public void changeParameters(String parameters, Instant now) {
+    public void changeParameters(String parameters, String changedBy, Instant now) {
         this.parameters = parameters;
+        this.parametersChangedBy = changedBy;
+        this.parametersChangedAt = now;
         this.updatedAt = now;
     }
 

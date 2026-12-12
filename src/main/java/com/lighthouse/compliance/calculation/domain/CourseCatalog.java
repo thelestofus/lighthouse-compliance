@@ -16,8 +16,9 @@ public final class CourseCatalog {
     private final Map<String, String> courseByContent = new HashMap<>();
     private final Map<String, PiforMapping> mappingByCode = new HashMap<>();
 
-    public CourseCatalog(List<Map<String, String>> catalogueRows, List<Map<String, String>> mappingRows) {
+    public CourseCatalog(List<Map<String, String>> catalogueRows, List<Map<String, String>> mappingRows, List<CourseInput> courses) {
         catalogueRows.forEach(this::addCourse);
+        courses.forEach(this::overrideCourse);
         mappingRows.forEach(this::addMapping);
     }
 
@@ -46,6 +47,12 @@ public final class CourseCatalog {
         String course = value(row, "CourseID");
         courseByContent.put(contentKey(value(row, "Provider"), value(row, "ProviderContentID")), course);
         duration(value(row, "DurationHours")).ifPresent(hours -> durationByCourse.put(course, hours));
+    }
+
+    private void overrideCourse(CourseInput course) {
+        courseByContent.put(contentKey(course.provider(), course.providerContentId()), course.courseId());
+        course.durationHours().ifPresentOrElse(hours -> durationByCourse.put(course.courseId(), hours),
+                () -> durationByCourse.remove(course.courseId()));
     }
 
     private void addMapping(Map<String, String> row) {

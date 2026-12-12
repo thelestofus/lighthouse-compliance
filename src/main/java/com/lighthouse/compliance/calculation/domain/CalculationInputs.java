@@ -12,6 +12,7 @@ public record CalculationInputs(
         List<Map<String, String>> piforGroupRows,
         List<Map<String, String>> catalogueRows,
         List<Map<String, String>> mappingRows,
+        List<CourseInput> courses,
         List<ActivityInput> activities,
         List<AssignmentInput> assignments,
         List<CertificationInput> certifications,

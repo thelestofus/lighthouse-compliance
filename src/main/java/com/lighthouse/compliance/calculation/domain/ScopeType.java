@@ -4,5 +4,6 @@ public enum ScopeType {
     COMPANY,
     BU,
     CATEGORY,
-    COURSE
+    COURSE,
+    PERSON
 }

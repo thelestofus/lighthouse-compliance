@@ -54,6 +54,9 @@ public final class TrainingViews {
             int obligations, int nonCompliant, int atRisk, int compliant) {
     }
 
+    public record PersonDetail(PersonRow person, LocalDate referenceDate, TeamViews.PersonDetailRecord detail) {
+    }
+
     public record TraceRecord(String type, UUID id, UUID personId, String courseId, String status, Boolean inNumerator,
             BigDecimal hours, LocalDate date, List<ActivitySource> sources) {
     }

@@ -2,6 +2,7 @@ package com.lighthouse.compliance.views.service;
 
 import com.lighthouse.compliance.calculation.domain.ResolutionStatus;
 import com.lighthouse.compliance.calculation.domain.ScenarioParameters;
+import com.lighthouse.compliance.calculation.domain.ScopeType;
 import com.lighthouse.compliance.calculation.entity.CalculationRun;
 import com.lighthouse.compliance.calculation.entity.KpiResult;
 import com.lighthouse.compliance.calculation.repository.ActivityIdentityRepository;
@@ -34,9 +35,8 @@ public class ActivityTraces {
 
     public KpiTrace trace(CalculationRun run, String kpi, TraceScope scope, Optional<ReportingPeriod> period, Pageable pageable) {
         ReportingPeriod window = period.orElseGet(() -> runWindow(run));
-        KpiResult result = period.map(requested -> periodKpi(run, kpi, scope, requested)).orElseGet(() -> storedKpi(run, kpi, scope))
-                .orElseThrow(() -> ApiException.notFound("KPI not found."));
-        Page<LearningActivity> found = activityIdentities.findActivitiesInScope(run.getId(), scope.businessUnit(), scope.category(), null,
+        KpiResult result = result(run, kpi, scope, period).orElseThrow(() -> ApiException.notFound("KPI not found."));
+        Page<LearningActivity> found = activityIdentities.findActivitiesInScope(run.getId(), scope.businessUnit(), scope.category(), scope.personId(),
                 ResolutionStatus.RESOLVED, window.from(), window.to(), pageable);
         Map<UUID, List<ActivitySource>> sources = provenances.ofActivities(found.stream().map(LearningActivity::getId).toList());
         List<TraceRecord> records = found.stream().map(activity -> new TraceRecord("ACTIVITY", activity.getId(), null, null,
@@ -49,6 +49,13 @@ public class ActivityTraces {
     private ReportingPeriod runWindow(CalculationRun run) {
         ScenarioParameters parameters = json.read(run.getParameters(), ScenarioParameters.class);
         return new ReportingPeriod(parameters.reportingStart(), parameters.reportingEnd());
+    }
+
+    private Optional<KpiResult> result(CalculationRun run, String kpi, TraceScope scope, Optional<ReportingPeriod> period) {
+        if (scope.type() == ScopeType.PERSON) {
+            return periodKpis.calculatePerson(run, period, scope.personId()).stream().filter(result -> result.getKpi().equals(kpi)).findFirst();
+        }
+        return period.map(requested -> periodKpi(run, kpi, scope, requested)).orElseGet(() -> storedKpi(run, kpi, scope));
     }
 
     private Optional<KpiResult> storedKpi(CalculationRun run, String kpi, TraceScope scope) {

@@ -1,8 +1,11 @@
 package com.lighthouse.compliance.views.service;
 
 import com.lighthouse.compliance.calculation.entity.Scenario;
+import com.lighthouse.compliance.calculation.repository.ScenarioRepository;
+import com.lighthouse.compliance.platform.web.ApiException;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
@@ -14,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class CourseRecords {
 
     private final JdbcClient jdbc;
+    private final ScenarioRepository scenarios;
 
     public record Counts(LocalDate referenceDate, long total, long completed, long compliant, long atRisk, long nonCompliant) {
     }
@@ -25,7 +29,11 @@ public class CourseRecords {
     }
 
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
-    public Summary get(String courseId, String provider, String contentId) {
+    public Summary get(UUID scenarioId, String courseId, String provider, String contentId) {
+        UUID scenario = scenarioId == null ? Scenario.BASELINE_ID : scenarioId;
+        if (!scenarios.existsById(scenario)) {
+            throw ApiException.notFound("Scenario not found.");
+        }
         Counts counts = jdbc.sql("""
                 select r.reference_date, count(o.id) as total,
                        count(*) filter (where o.training_status = 'COMPLETED') as completed,
@@ -37,8 +45,8 @@ public class CourseRecords {
                     and o.kind <> 'CERTIFICATION'
                     and exists (select 1 from compliance.person_result p
                         where p.run_id = r.id and p.person_id = o.person_id and p.active)
-                where s.id = :baseline group by r.reference_date
-                """).param("courseId", courseId).param("baseline", Scenario.BASELINE_ID)
+                where s.id = :scenario group by r.reference_date
+                """).param("courseId", courseId).param("scenario", scenario)
                 .query(Counts.class).optional().orElse(null);
         List<String> codes = jdbc.sql("""
                 select natural_key from compliance.source_record where dataset_type = 'PIFOR_COURSE_MAPPING'
