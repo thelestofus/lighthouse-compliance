@@ -51,4 +51,14 @@ final class SyntheticFiles {
                 + "A1,ana@example.invalid,P,PC1,C1,100,2026-01-20,2026-01-18,2.5,,\r\n"
                 + "A2,ghost@example.invalid,P,PC1,C1,100,2026-01-20,2026-01-18,2.5,,\r\n"));
     }
+
+    static MockMultipartFile assignments() {
+        return AbstractImportIntegrationTest.csv("assignments.csv", Csv.withBom(DatasetHeaders.ASSIGNMENTS
+                + "\r\nAS1,ana@example.invalid,C1,Mandatory,2026-01-10,2026-03-10,\r\n"));
+    }
+
+    static MockMultipartFile platformAccess() {
+        return AbstractImportIntegrationTest.csv("access.csv", Csv.withBom(DatasetHeaders.PLATFORM_ACCESS
+                + "\r\nAC1,ana@example.invalid,Pluralsight,Active,2027-01-01,\r\n"));
+    }
 }

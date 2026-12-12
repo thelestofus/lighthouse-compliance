@@ -79,6 +79,20 @@ public enum DatasetType {
         };
     }
 
+    public int learningPublishRank() {
+        return switch (this) {
+            case TRAINING_CATALOGUE -> 0;
+            case LEARNING_PATHS -> 1;
+            case TRAINING_REQUESTS -> 2;
+            case TRAINING_APPROVALS -> 3;
+            case TRAINING_ASSIGNMENTS -> 4;
+            case LEARNING_PATH_ASSIGNMENTS -> 5;
+            case CERTIFICATIONS -> 6;
+            case PLATFORM_ACCESS -> 7;
+            default -> throw new IllegalStateException(name() + " is not published to Learning");
+        };
+    }
+
     public boolean lowercasesKey() {
         return this == HR_EMPLOYEES;
     }

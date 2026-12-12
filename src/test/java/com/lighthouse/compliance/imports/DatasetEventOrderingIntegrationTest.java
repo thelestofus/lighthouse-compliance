@@ -51,4 +51,23 @@ class DatasetEventOrderingIntegrationTest extends AbstractImportIntegrationTest 
                 "compliance.dataset.imported");
         assertThat(pendingFiles()).isZero();
     }
+
+    @Test
+    void pendingFilesAreSentInDependencyOrderWhateverTheProcessingOrder() throws Exception {
+        importAndWait(SyntheticFiles.hr(), SyntheticFiles.structures(), SyntheticFiles.groups(), SyntheticFiles.mapping(),
+                SyntheticFiles.assignments(), SyntheticFiles.platformAccess(), SyntheticFiles.catalogue());
+        jdbc.update("DELETE FROM compliance.outbox_event WHERE event_type = 'compliance.dataset.imported'");
+        jdbc.update("UPDATE compliance.import_file SET learning_publish_pending = true, processed_at = now() "
+                + "WHERE dataset_type = 'TRAINING_CATALOGUE'");
+        jdbc.update("UPDATE compliance.import_file SET learning_publish_pending = true, processed_at = now() - interval '2 minutes' "
+                + "WHERE dataset_type = 'PLATFORM_ACCESS'");
+        jdbc.update("UPDATE compliance.import_file SET learning_publish_pending = true, processed_at = now() - interval '1 minute' "
+                + "WHERE dataset_type = 'TRAINING_ASSIGNMENTS'");
+
+        mockMvc.perform(post(BASELINE_RECALCULATE).with(training())).andExpect(status().isOk());
+
+        assertThat(jdbc.queryForList("SELECT payload::jsonb ->> 'datasetType' FROM compliance.outbox_event "
+                + "WHERE event_type = 'compliance.dataset.imported' ORDER BY created_at, id", String.class))
+                .containsExactly("TRAINING_CATALOGUE", "TRAINING_ASSIGNMENTS", "PLATFORM_ACCESS");
+    }
 }

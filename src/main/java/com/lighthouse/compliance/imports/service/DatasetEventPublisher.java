@@ -6,6 +6,7 @@ import com.lighthouse.compliance.imports.repository.FileRecord;
 import com.lighthouse.compliance.imports.repository.ImportFileRepository;
 import com.lighthouse.compliance.imports.repository.SourceRecordRowRepository;
 import com.lighthouse.compliance.platform.messaging.EventPublisher;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -26,7 +27,9 @@ public class DatasetEventPublisher {
 
     @Transactional
     public void publishPending() {
-        files.findByLearningPublishPendingTrueOrderByProcessedAtAscIdAsc().forEach(this::publish);
+        files.findByLearningPublishPendingTrueOrderByProcessedAtAscIdAsc().stream()
+                .sorted(Comparator.comparingInt(file -> file.getDatasetType().learningPublishRank()))
+                .forEach(this::publish);
     }
 
     private void publish(ImportFile file) {
