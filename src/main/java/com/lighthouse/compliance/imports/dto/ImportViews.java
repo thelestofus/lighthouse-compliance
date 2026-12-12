@@ -36,6 +36,11 @@ public final class ImportViews {
             String column, String rawValue, String outcome, String detail) {
     }
 
+    public record UnmatchedRowView(UUID fileId, String fileName, int rowNumber, String status, String provider,
+            String sourceEmail, String contentId, String contentName, LocalDate activityDate, BigDecimal observedHours,
+            boolean completed) {
+    }
+
     public record Page<T>(List<T> items, int page, int size, long totalItems, int totalPages) {
 
         public static <T> Page<T> of(List<T> items, int page, int size, long totalItems) {

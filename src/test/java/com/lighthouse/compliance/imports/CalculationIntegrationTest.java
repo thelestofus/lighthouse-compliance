@@ -1,6 +1,7 @@
 package com.lighthouse.compliance.imports;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -42,6 +43,35 @@ class CalculationIntegrationTest extends AbstractImportIntegrationTest {
         assertThat(baseline.integer("$.currentRun.population.people")).isEqualTo(2);
         assertThat(baseline.integer("$.currentRun.population.active")).isEqualTo(1);
         assertThat(batch.integer("$.totals.unmatched")).isEqualTo(1);
+    }
+
+    @Test
+    void unmatchedRowsListTheActivityRowsThatMatchNobody() throws Exception {
+        String batchId = importSyntheticFiles();
+
+        Json page = getJson(IMPORTS + "/" + batchId + "/unmatched");
+
+        assertThat(page.integer("$.totalItems")).isEqualTo(getJson(IMPORTS + "/" + batchId).integer("$.totals.unmatched"));
+        assertThat(page.integer("$.totalItems")).isEqualTo(1);
+        assertThat(page.text("$.items[0].fileName")).isEqualTo("supplementary.csv");
+        assertThat(page.integer("$.items[0].rowNumber")).isEqualTo(3);
+        assertThat(page.text("$.items[0].status")).isEqualTo("UNRESOLVED");
+        assertThat(page.text("$.items[0].provider")).isEqualTo("SUPPLEMENTARY");
+        assertThat(page.text("$.items[0].sourceEmail")).isEqualTo("ghost@example.invalid");
+        assertThat(page.text("$.items[0].activityDate")).isEqualTo("2026-01-18");
+        assertThat(page.text("$.items[0].observedHours")).isEqualTo("2.5");
+    }
+
+    @Test
+    void unmatchedRowsNeedTheTrainingRoleAndAKnownBatch() throws Exception {
+        String batchId = importSyntheticFiles();
+        String path = IMPORTS + "/" + batchId + "/unmatched";
+
+        mockMvc.perform(get(path)).andExpect(status().isUnauthorized());
+        fetch(path, asUser("employee-1", "ana.employee", "ROLE_EMPLOYEE")).andExpect(status().isForbidden());
+        fetch(path, asUser("finance-1", "fabio.finance", "ROLE_FINANCE")).andExpect(status().isForbidden());
+        fetch(IMPORTS + "/00000000-0000-0000-0000-0000000000ff/unmatched").andExpect(status().isNotFound());
+        fetch(path + "?size=201").andExpect(status().isBadRequest());
     }
 
     @Test

@@ -5,6 +5,7 @@ import com.lighthouse.compliance.imports.dto.ImportViews.BatchSummary;
 import com.lighthouse.compliance.imports.dto.ImportViews.BatchView;
 import com.lighthouse.compliance.imports.dto.ImportViews.DiagnosticView;
 import com.lighthouse.compliance.imports.dto.ImportViews.Page;
+import com.lighthouse.compliance.imports.dto.ImportViews.UnmatchedRowView;
 import com.lighthouse.compliance.imports.service.ImportQueryService;
 import com.lighthouse.compliance.imports.service.ImportService;
 import com.lighthouse.compliance.platform.security.CurrentUser;
@@ -58,5 +59,11 @@ public class ImportController {
             @RequestParam(required = false) Severity severity, @RequestParam(required = false) String code,
             @RequestParam(defaultValue = "0") @Min(0) int page, @RequestParam(defaultValue = "50") @Min(1) @Max(200) int size) {
         return queries.diagnostics(batchId, fileId, severity, code, page, size);
+    }
+
+    @GetMapping("/{batchId}/unmatched")
+    Page<UnmatchedRowView> unmatched(@PathVariable UUID batchId, @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "50") @Min(1) @Max(200) int size) {
+        return queries.unmatched(batchId, page, size);
     }
 }
