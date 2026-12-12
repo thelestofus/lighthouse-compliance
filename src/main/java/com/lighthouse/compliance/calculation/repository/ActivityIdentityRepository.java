@@ -34,4 +34,18 @@ public interface ActivityIdentityRepository extends JpaRepository<ActivityIdenti
     Page<LearningActivity> findActivitiesInScope(@Param("runId") UUID runId, @Param("bu") String bu,
             @Param("category") String category, @Param("personId") UUID personId, @Param("status") ResolutionStatus status,
             @Param("from") LocalDate from, @Param("to") LocalDate to, Pageable pageable);
+
+    @Query("""
+            select a.provider as provider,
+                   count(a) as records,
+                   max(coalesce(a.lastActivityOn, a.activityDate)) as lastActivityOn,
+                   sum(a.observedHours) as hours
+            from ActivityIdentity i
+            join LearningActivity a on a.id = i.activityId
+            where i.runId = :runId and i.personId = :personId and i.status = :status
+            group by a.provider
+            order by a.provider
+            """)
+    List<PlatformActivityTotals> summarizeByProvider(@Param("runId") UUID runId, @Param("personId") UUID personId,
+            @Param("status") ResolutionStatus status);
 }

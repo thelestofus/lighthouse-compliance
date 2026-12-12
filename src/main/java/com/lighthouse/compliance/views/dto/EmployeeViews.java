@@ -44,4 +44,7 @@ public final class EmployeeViews {
     public record EmployeeObligations(PersonContext context, TrainingSummary summary, List<TodoTraining> todo,
             List<CompletedTraining> completed, List<Evidence> evidence) {
     }
+
+    public record PlatformActivity(String provider, long records, LocalDate lastActivityOn, BigDecimal hours) {
+    }
 }
