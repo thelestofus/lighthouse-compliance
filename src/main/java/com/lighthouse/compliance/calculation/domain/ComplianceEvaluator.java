@@ -18,6 +18,9 @@ public final class ComplianceEvaluator {
     }
 
     public EvaluatedObligation evaluate(Obligation obligation) {
+        if (obligation.kind() == ObligationKind.CERTIFICATION) {
+            return evaluateCertification(obligation);
+        }
         CourseEvidence courseEvidence = evidence.evidence(obligation.personKey(), obligation.courseId());
         Optional<BigDecimal> duration = catalog.durationHours(obligation.courseId());
         int window = windowDays(duration);
@@ -28,6 +31,16 @@ public final class ComplianceEvaluator {
         return new EvaluatedObligation(obligation, trainingStatus(completed, overdue, courseEvidence.started()),
                 complianceStatus(completed, overdue, obligation.deadline().minusDays(window), reference),
                 courseEvidence.completionDate(), courseEvidence.completionActivityId(), window, duration, late);
+    }
+
+    private EvaluatedObligation evaluateCertification(Obligation obligation) {
+        LocalDate reference = parameters.referenceDate();
+        boolean expired = obligation.deadline().isBefore(reference);
+        LocalDate windowStart = obligation.deadline().minusDays(parameters.certificationWarningDays());
+        ComplianceStatus status = expired ? ComplianceStatus.NON_COMPLIANT
+                : windowStart.isAfter(reference) ? ComplianceStatus.COMPLIANT : ComplianceStatus.AT_RISK;
+        return new EvaluatedObligation(obligation, expired ? TrainingStatus.NOT_COMPLETED : TrainingStatus.COMPLETED, status,
+                Optional.empty(), Optional.empty(), parameters.certificationWarningDays(), Optional.empty(), false);
     }
 
     public PersonState personState(PersonProfile person, Collection<EvaluatedObligation> obligations) {

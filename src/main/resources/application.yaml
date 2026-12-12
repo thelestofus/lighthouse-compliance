@@ -15,6 +15,21 @@ spring:
       password: ${COMPLIANCE_REDIS_PASSWORD:}
       timeout: ${COMPLIANCE_REDIS_TIMEOUT:PT0.5S}
       connect-timeout: ${COMPLIANCE_REDIS_CONNECT_TIMEOUT:PT0.5S}
+  rabbitmq:
+    host: ${COMPLIANCE_RABBITMQ_HOST:localhost}
+    port: ${COMPLIANCE_RABBITMQ_PORT:5672}
+    virtual-host: ${COMPLIANCE_RABBITMQ_VHOST:lighthouse}
+    username: ${COMPLIANCE_RABBITMQ_USER:compliance_app}
+    password: ${COMPLIANCE_RABBITMQ_PASSWORD}
+    connection-timeout: 5s
+    ssl:
+      enabled: ${COMPLIANCE_RABBITMQ_TLS:false}
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    listener:
+      simple:
+        acknowledge-mode: manual
+        prefetch: 10
   flyway:
     schemas: compliance
     default-schema: compliance
@@ -74,6 +89,8 @@ lighthouse:
     ifcam-minutes-comma: THOUSANDS_SEPARATOR
     scheduler:
       enabled: true
+  calculation:
+    debounce: PT5S
   ifcam:
     fallback-manager-id: I9000035
     new-id-prefix: NEW-

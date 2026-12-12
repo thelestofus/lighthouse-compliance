@@ -17,7 +17,7 @@ class KpiCalculatorTest {
     }
 
     private static List<KpiValue> calculate(KpiFilter filter, List<PersonOutcome> people, List<ResolvedActivity> activities) {
-        return new KpiCalculator(ScenarioParameters.defaults(), Courses.catalog(), people, activities, List.of()).calculate(filter);
+        return new KpiCalculator(ScenarioParameters.defaults(), Courses.catalog(), people, activities, List.of(), List.of()).calculate(filter);
     }
 
     @Test
@@ -74,20 +74,19 @@ class KpiCalculatorTest {
     }
 
     @Test
-    void requestKpisAreNotAvailable() {
+    void requestKpisAreZeroWithoutRequestsAndTheRateIsEmpty() {
         List<KpiValue> values = calculate(KpiFilter.none(), List.of(), List.of());
 
-        for (String name : List.of(KpiNames.TRAINING_REQUESTS, KpiNames.IMPLEMENTED_TRAININGS, KpiNames.IMPLEMENTATION_RATE)) {
-            assertThat(kpi(values, name).value()).isEmpty();
-            assertThat(kpi(values, name).detail()).containsEntry("status", "NOT_AVAILABLE").containsEntry("reason", "REQUESTS_NOT_CONNECTED");
-        }
+        assertThat(kpi(values, KpiNames.TRAINING_REQUESTS).value().orElseThrow()).isEqualByComparingTo("0");
+        assertThat(kpi(values, KpiNames.IMPLEMENTED_TRAININGS).value().orElseThrow()).isEqualByComparingTo("0");
+        assertThat(kpi(values, KpiNames.IMPLEMENTATION_RATE).value()).isEmpty();
     }
 
     @Test
     void complianceRateAndByBusinessUnitUseTheRates() {
         List<PersonOutcome> people = List.of(Outcomes.person("a@example.invalid", "CACIB", PersonState.NON_COMPLIANT));
         KpiCalculator calculator = new KpiCalculator(ScenarioParameters.defaults(), Courses.catalog(), people, List.of(),
-                List.of(Outcomes.obligation("a@example.invalid", "C1", ComplianceStatus.NON_COMPLIANT)));
+                List.of(Outcomes.obligation("a@example.invalid", "C1", ComplianceStatus.NON_COMPLIANT)), List.of());
 
         List<KpiValue> values = calculator.calculate(KpiFilter.none());
 

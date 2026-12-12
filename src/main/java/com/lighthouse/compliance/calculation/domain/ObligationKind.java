@@ -1,5 +1,8 @@
 package com.lighthouse.compliance.calculation.domain;
 
 public enum ObligationKind {
-    PIFOR
+    PIFOR,
+    MANDATORY,
+    PIFOR_AND_MANDATORY,
+    CERTIFICATION
 }

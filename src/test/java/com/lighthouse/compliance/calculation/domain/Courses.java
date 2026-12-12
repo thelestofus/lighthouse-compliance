@@ -29,13 +29,13 @@ final class Courses {
 
     static ActivityInput ifcam(String groupingCode, String email, LocalDate registrationEnd, LocalDate completedOn) {
         return new ActivityInput(UUID.randomUUID(), ActivityProvider.IFCAM, email, "code", groupingCode, null, registrationEnd,
-                completedOn != null, completedOn, null, null, completedOn);
+                completedOn != null, completedOn, null, null, completedOn, null);
     }
 
     static ActivityInput linkedIn(String contentId, String email, boolean completed, LocalDate completedOn, LocalDate activityDate,
             BigDecimal hours) {
         return new ActivityInput(UUID.randomUUID(), ActivityProvider.LINKEDIN_LEARNING, email, contentId, null, null, null,
-                completed, completedOn, null, hours, activityDate);
+                completed, completedOn, null, hours, activityDate, null);
     }
 
     static ResolvedActivity resolved(ActivityInput activity, String personKey) {

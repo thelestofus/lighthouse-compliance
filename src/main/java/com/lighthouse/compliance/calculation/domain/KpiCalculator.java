@@ -13,22 +13,23 @@ import java.util.stream.Collectors;
 
 public final class KpiCalculator {
 
-    private static final Map<String, Object> NOT_AVAILABLE = Map.of("status", "NOT_AVAILABLE", "reason", "REQUESTS_NOT_CONNECTED");
-
     private final ScenarioParameters parameters;
     private final CourseCatalog catalog;
     private final List<PersonOutcome> people;
     private final List<ResolvedActivity> activities;
     private final List<EvaluatedObligation> obligations;
+    private final List<RequestInput> requests;
     private final RateCalculator rateCalculator = new RateCalculator();
 
     public KpiCalculator(ScenarioParameters parameters, CourseCatalog catalog, List<PersonOutcome> people,
-            List<ResolvedActivity> activities, List<EvaluatedObligation> obligations) {
+            List<ResolvedActivity> activities, List<EvaluatedObligation> obligations,
+            List<RequestInput> requests) {
         this.parameters = parameters;
         this.catalog = catalog;
         this.people = people;
         this.activities = activities;
         this.obligations = obligations;
+        this.requests = requests;
     }
 
     public List<KpiValue> calculate(KpiFilter filter) {
@@ -39,13 +40,21 @@ public final class KpiCalculator {
                 .filter(obligation -> scopeKeys.contains(obligation.obligation().personKey())).toList());
         values.add(complianceRate(rates));
         values.add(complianceByBusinessUnit(rates));
-        values.addAll(unavailable());
+        values.addAll(new RequestKpis(requestsIn(scopeKeys), activities).values());
         return values;
     }
 
     private List<ResolvedActivity> recordsIn(Set<String> scopeKeys) {
         Predicate<ResolvedActivity> inScope = record -> record.identity().personKey().map(scopeKeys::contains).orElse(false);
         return activities.stream().filter(inScope).filter(this::insideReportingInterval).toList();
+    }
+
+    private List<RequestInput> requestsIn(Set<String> scopeKeys) {
+        return requests.stream()
+                .filter(request -> request.personKey().map(scopeKeys::contains).orElse(false))
+                .filter(request -> !request.requestDate().isBefore(parameters.reportingStart())
+                        && !request.requestDate().isAfter(parameters.reportingEnd()))
+                .toList();
     }
 
     private boolean insideReportingInterval(ResolvedActivity record) {
@@ -75,10 +84,5 @@ public final class KpiCalculator {
 
     private static Rate company(List<Rate> rates, RateType type) {
         return rates.stream().filter(rate -> rate.scopeType() == ScopeType.COMPANY && rate.type() == type).findFirst().orElseThrow();
-    }
-
-    private static List<KpiValue> unavailable() {
-        return List.of(KpiNames.TRAINING_REQUESTS, KpiNames.IMPLEMENTED_TRAININGS, KpiNames.IMPLEMENTATION_RATE).stream()
-                .map(name -> new KpiValue(name, Optional.empty(), NOT_AVAILABLE)).toList();
     }
 }

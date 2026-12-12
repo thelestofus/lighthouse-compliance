@@ -182,7 +182,7 @@ class ViewsApiIntegrationTest extends AbstractViewsIntegrationTest {
         assertThat(dashboard.decimal("$.scopes.all.headline.obligations.courseRate.from")).isEqualByComparingTo("16.67");
         assertThat(dashboard.integer("$.scopes.all.status.completed")).isEqualTo(1);
         assertThat(dashboard.first("$.scopes.all.kpis[?(@.key=='hours')].value")).isEqualTo("2.5");
-        assertThat(dashboard.size("$.scopes.all.kpis[?(@.key=='req' && @.value==null)]")).isEqualTo(1);
+        assertThat(dashboard.size("$.scopes.all.kpis[?(@.key=='req' && @.value==null)]")).isZero();
         assertThat(dashboard.first("$.scopes.all.kpis[?(@.key=='comp')].kpi")).isEqualTo("EMPLOYEE_RATE");
         assertThat(dashboard.size("$.businessUnits")).isEqualTo(1);
         assertThat(dashboard.text("$.businessUnits[0].name")).isEqualTo("CACIB");

@@ -11,7 +11,8 @@ import org.junit.jupiter.api.Test;
 class CalculationEngineTest {
 
     private static CalculationInputs inputs(List<Map<String, String>> hr, List<ActivityInput> activities) {
-        return new CalculationInputs(hr, List.of(), List.of(), Hr.BUS, Courses.GROUPS, Courses.CATALOGUE, Courses.MAPPING, activities);
+        return new CalculationInputs(hr, List.of(), List.of(), Hr.BUS, Courses.GROUPS, Courses.CATALOGUE, Courses.MAPPING, activities,
+                List.of(), List.of(), List.of());
     }
 
     @Test

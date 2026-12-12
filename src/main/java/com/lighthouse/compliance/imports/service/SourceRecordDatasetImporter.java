@@ -22,6 +22,9 @@ class SourceRecordDatasetImporter {
         List<MappedSourceRow> mapped = parsed.rows().stream().map(row -> SourceRecordMapper.map(parsed.type(), row)).toList();
         AcceptedSourceRows accepted = AcceptedSourceRows.rejectingRepeatedKeys(mapped);
         UpsertResult upsert = sourceRecordImporter.importRows(file.getId(), parsed.type(), accepted.rows(), heartbeat);
+        if (parsed.type().learningOwned()) {
+            file.requestLearningPublish();
+        }
         List<RowDiagnostic> diagnostics = new ArrayList<>(parsed.diagnostics());
         mapped.forEach(row -> diagnostics.addAll(row.diagnostics()));
         diagnostics.addAll(accepted.diagnostics());

@@ -4,6 +4,7 @@ import com.lighthouse.compliance.imports.domain.DatasetType;
 import com.lighthouse.compliance.imports.entity.FileStatus;
 import com.lighthouse.compliance.imports.entity.ImportFile;
 import jakarta.persistence.LockModeType;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -26,6 +27,10 @@ public interface ImportFileRepository extends JpaRepository<ImportFile, UUID> {
     List<ImportFile> findByBatchIdAndStatusOrderByPosition(UUID batchId, FileStatus status);
 
     Optional<ImportFile> findFirstByDatasetTypeAndStatusOrderByProcessedAtDesc(DatasetType datasetType, FileStatus status);
+
+    List<ImportFile> findByLearningPublishPendingTrueOrderByProcessedAtAscIdAsc();
+
+    boolean existsByDatasetTypeAndStatusAndProcessedAtBefore(DatasetType datasetType, FileStatus status, Instant before);
 
     boolean existsByIdAndBatchId(UUID id, UUID batchId);
 }

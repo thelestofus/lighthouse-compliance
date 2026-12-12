@@ -1,11 +1,14 @@
 package com.lighthouse.compliance.calculation.domain;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 public final class CalculationEngine {
 
@@ -20,16 +23,48 @@ public final class CalculationEngine {
         EvidenceIndex evidence = new EvidenceIndex(activities, catalog, parameters.referenceDate());
         List<PersonProfile> eligible = population.people().stream().filter(person -> person.active() && person.buSupported()).toList();
         PiforAssignment assignment = new PiforGroupResolver(parameters.roleRegexMode()).assign(eligible);
+        Set<String> activeKeys = population.people().stream().filter(PersonProfile::active).map(PersonProfile::key)
+                .collect(Collectors.toSet());
         ObligationPlan plan = new ObligationBuilder(catalog, PiforGroupCodes.of(inputs.piforGroupRows()), evidence)
-                .build(eligible, assignment.groupByPerson());
+                .build(eligible, assignment.groupByPerson(), mandatoryAssignments(inputs.assignments(), identities, activeKeys));
         ComplianceEvaluator evaluator = new ComplianceEvaluator(parameters, catalog, evidence);
-        List<EvaluatedObligation> obligations = plan.obligations().stream().map(evaluator::evaluate).toList();
+        List<EvaluatedObligation> obligations = Stream.concat(plan.obligations().stream(),
+                new CertificationObligations(identities, activeKeys).build(inputs.certifications()).stream())
+                .map(evaluator::evaluate).toList();
         List<PersonOutcome> people = outcomes(population, hierarchy, assignment, obligations, evaluator);
         List<PersonOutcome> active = people.stream().filter(person -> person.profile().active()).toList();
         List<Rate> rates = new RateCalculator().calculate(active, obligations);
-        List<ScopedKpi> kpis = kpis(new KpiCalculator(parameters, catalog, people, activities, obligations), active);
+        List<ScopedKpi> kpis = kpis(new KpiCalculator(parameters, catalog, people, activities, obligations, inputs.requests()), active);
         return new CalculationResult(population, activities, people, obligations, rates, kpis,
-                findings(population, hierarchy, assignment, plan));
+                findings(population, hierarchy, assignment, plan), completions(activities, catalog));
+    }
+
+    private static List<MandatoryAssignment> mandatoryAssignments(List<AssignmentInput> assignments, IdentityResolver identities,
+            Set<String> activeKeys) {
+        return assignments.stream()
+                .filter(assignment -> assignment.mandatory() && assignment.targetDate() != null)
+                .flatMap(assignment -> identities.resolve(assignment.emailKey()).personKey()
+                        .filter(activeKeys::contains)
+                        .map(personKey -> new MandatoryAssignment(personKey, assignment.courseId(), assignment.targetDate()))
+                        .stream())
+                .toList();
+    }
+
+    private static List<CourseCompletion> completions(List<ResolvedActivity> activities, CourseCatalog catalog) {
+        return activities.stream()
+                .filter(resolved -> resolved.activity().completed())
+                .flatMap(resolved -> completion(resolved, catalog).stream())
+                .toList();
+    }
+
+    private static Optional<CourseCompletion> completion(ResolvedActivity resolved, CourseCatalog catalog) {
+        ActivityInput activity = resolved.activity();
+        LocalDate completedOn = activity.completedOn() != null ? activity.completedOn() : activity.activityDate();
+        Optional<String> course = catalog.courseOf(activity);
+        if (resolved.identity().personKey().isEmpty() || course.isEmpty() || completedOn == null) {
+            return Optional.empty();
+        }
+        return Optional.of(new CourseCompletion(activity.id(), resolved.identity().personKey().get(), course.get(), completedOn));
     }
 
     private static List<PersonOutcome> outcomes(Population population, Hierarchy hierarchy, PiforAssignment assignment,

@@ -57,8 +57,9 @@ public final class RateCalculator {
     }
 
     private static List<Rate> trainingRates(List<EvaluatedObligation> obligations) {
-        Map<String, List<EvaluatedObligation>> byCourse = obligations.stream().collect(
-                Collectors.groupingBy(obligation -> obligation.obligation().courseId(), TreeMap::new, Collectors.toList()));
+        Map<String, List<EvaluatedObligation>> byCourse = obligations.stream()
+                .filter(obligation -> obligation.obligation().kind() != ObligationKind.CERTIFICATION)
+                .collect(Collectors.groupingBy(obligation -> obligation.obligation().courseId(), TreeMap::new, Collectors.toList()));
         return byCourse.entrySet().stream()
                 .map(entry -> new Rate(RateType.TRAINING, ScopeType.COURSE, entry.getKey(), entry.getValue().stream()
                         .filter(obligation -> obligation.complianceStatus() != ComplianceStatus.NON_COMPLIANT).count(),

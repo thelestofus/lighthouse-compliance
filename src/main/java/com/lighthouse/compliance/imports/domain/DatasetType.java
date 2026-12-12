@@ -71,6 +71,14 @@ public enum DatasetType {
         return keyColumns;
     }
 
+    public boolean learningOwned() {
+        return switch (this) {
+            case TRAINING_CATALOGUE, TRAINING_REQUESTS, TRAINING_APPROVALS, TRAINING_ASSIGNMENTS, CERTIFICATIONS, LEARNING_PATHS,
+                    LEARNING_PATH_ASSIGNMENTS, PLATFORM_ACCESS -> true;
+            default -> false;
+        };
+    }
+
     public boolean lowercasesKey() {
         return this == HR_EMPLOYEES;
     }

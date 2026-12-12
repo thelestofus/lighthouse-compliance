@@ -15,7 +15,7 @@ class ObligationBuilderTest {
         CourseCatalog catalog = Courses.catalog();
         EvidenceIndex evidence = new EvidenceIndex(activities, catalog, Hr.REFERENCE);
         return new ObligationBuilder(catalog, PiforGroupCodes.of(Courses.GROUPS), evidence)
-                .build(List.of(person), Map.of(EMAIL, "Operational CACIB"));
+                .build(List.of(person), Map.of(EMAIL, "Operational CACIB"), List.of());
     }
 
     @Test
