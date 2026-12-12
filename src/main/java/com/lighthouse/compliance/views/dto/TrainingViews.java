@@ -62,7 +62,8 @@ public final class TrainingViews {
     }
 
     public record AuditEntry(UUID id, LocalDate date, String time, String actor, String role, String eventType,
-            String targetType, String targetId, String outcome, String before, String after, Map<String, String> details) {
+            String event, String targetType, String targetId, String outcome, String before, String after, String sourceFile,
+            String sourceRow, String period, Map<String, String> details) {
     }
 
     public record AuditData(LocalDate referenceDate, List<AuditEntry> entries, int page, int size, long totalItems, int totalPages) {

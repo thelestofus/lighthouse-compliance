@@ -3,10 +3,14 @@ package com.lighthouse.compliance.views.service;
 import com.lighthouse.compliance.calculation.domain.BusinessUnits;
 import com.lighthouse.compliance.calculation.domain.ComplianceStatus;
 import com.lighthouse.compliance.calculation.domain.PersonState;
+import com.lighthouse.compliance.calculation.domain.RateType;
+import com.lighthouse.compliance.calculation.domain.ScopeType;
+import com.lighthouse.compliance.calculation.entity.RateResult;
 import com.lighthouse.compliance.calculation.repository.BucketHours;
 import com.lighthouse.compliance.calculation.repository.BucketStateCount;
 import com.lighthouse.compliance.calculation.repository.ObligationResultRepository;
 import com.lighthouse.compliance.calculation.repository.PersonResultRepository;
+import com.lighthouse.compliance.calculation.repository.RateResultRepository;
 import com.lighthouse.compliance.views.domain.Percent;
 import com.lighthouse.compliance.views.dto.TrainingViews.BusinessUnitRow;
 import java.math.BigDecimal;
@@ -28,6 +32,7 @@ public class BusinessUnitRows {
 
     private final PersonResultRepository personResults;
     private final ObligationResultRepository obligationResults;
+    private final RateResultRepository rateResults;
 
     public List<BusinessUnitRow> rows(UUID runId) {
         Map<String, Map<PersonState, Long>> peopleByBucket = new TreeMap<>();
@@ -38,15 +43,19 @@ public class BusinessUnitRows {
         Map<String, BigDecimal> hoursByBucket = obligationResults.hoursByBucket(runId, ComplianceStatus.NON_COMPLIANT).stream()
                 .collect(Collectors.toMap(hours -> BusinessUnits.bucket(hours.getBuSupported(), hours.getPrimaryBu()),
                         BucketHours::getHours, BigDecimal::add));
+        Map<String, RateResult> ratesByBucket = rateResults.findByRunIdAndRate(runId, RateType.EMPLOYEE).stream()
+                .filter(rate -> rate.getScopeType() == ScopeType.BU)
+                .collect(Collectors.toMap(RateResult::getScopeKey, rate -> rate));
         return peopleByBucket.entrySet().stream()
-                .map(entry -> row(entry.getKey(), entry.getValue(), hoursByBucket.getOrDefault(entry.getKey(), BigDecimal.ZERO)))
+                .map(entry -> row(entry.getKey(), entry.getValue(), ratesByBucket.get(entry.getKey()),
+                        hoursByBucket.getOrDefault(entry.getKey(), BigDecimal.ZERO)))
                 .toList();
     }
 
-    private static BusinessUnitRow row(String bucket, Map<PersonState, Long> counts, BigDecimal hours) {
+    private static BusinessUnitRow row(String bucket, Map<PersonState, Long> counts, RateResult rate, BigDecimal hours) {
         long nonCompliant = counts.getOrDefault(PersonState.NON_COMPLIANT, 0L);
-        long conforming = counts.getOrDefault(PersonState.COMPLIANT, 0L) + counts.getOrDefault(PersonState.AT_RISK, 0L);
-        long determinable = conforming + nonCompliant;
+        long conforming = rate == null ? 0 : rate.getNumerator();
+        long determinable = rate == null ? 0 : rate.getDenominator();
         BigDecimal perPerson = nonCompliant == 0 ? null
                 : hours.divide(BigDecimal.valueOf(nonCompliant), HOURS_SCALE, RoundingMode.HALF_UP);
         return new BusinessUnitRow(bucket, bucket, counts.values().stream().mapToLong(Long::longValue).sum(),

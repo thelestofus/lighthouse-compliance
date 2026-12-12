@@ -24,6 +24,7 @@ import com.lighthouse.compliance.views.dto.TrainingViews.DateRange;
 import com.lighthouse.compliance.views.dto.TrainingViews.ObligationsSummary;
 import java.math.BigDecimal;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -37,6 +38,8 @@ import org.springframework.transaction.annotation.Transactional;
 public class DashboardQueries {
 
     public static final String COMPANY_SCOPE = "all";
+
+    private static final String DEFAULT_BUSINESS_UNIT = "CACIB";
 
     private final PersonResultRepository personResults;
     private final ObligationResultRepository obligationResults;
@@ -54,7 +57,15 @@ public class DashboardQueries {
         }
         ScenarioParameters parameters = json.read(run.getParameters(), ScenarioParameters.class);
         return new DashboardData(run.getId(), run.getReferenceDate(), new DateRange(parameters.reportingStart(), parameters.reportingEnd()),
-                coverage.coverage(), Map.of(COMPANY_SCOPE, scope(run, filter)), businessUnits.rows(run.getId()));
+                coverage.coverage(), scopes(run, filter), businessUnits.rows(run.getId()));
+    }
+
+    private Map<String, DashboardScopeData> scopes(CalculationRun run, DashboardFilter filter) {
+        Map<String, DashboardScopeData> scopes = new LinkedHashMap<>();
+        for (DashboardFilter requested : List.of(DashboardFilter.of(null, null, null), DashboardFilter.of(DEFAULT_BUSINESS_UNIT, null, null), filter)) {
+            scopes.computeIfAbsent(requested.scopeKey(), key -> scope(run, requested));
+        }
+        return scopes;
     }
 
     private DashboardScopeData scope(CalculationRun run, DashboardFilter filter) {
