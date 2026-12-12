@@ -59,8 +59,9 @@ public class KpiTraceService {
     private final OperationLog operations;
 
     @Transactional(readOnly = true)
-    public KpiTrace trace(String kpi, UUID scenarioId, TraceScope scope, int page, int size) {
+    public KpiTrace trace(String keyOrCode, UUID scenarioId, TraceScope scope, int page, int size) {
         Instant started = operations.start();
+        String kpi = DashboardKpiFactory.codeOf(keyOrCode);
         CalculationRun run = scenarioId == null ? runs.baselineRun() : runs.currentRun(scenarioId);
         Pageable pageable = PageRequest.of(page, size);
         KpiTrace trace = switch (kpi) {

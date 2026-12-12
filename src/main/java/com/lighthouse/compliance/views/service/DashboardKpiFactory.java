@@ -22,6 +22,7 @@ public class DashboardKpiFactory {
 
     public static final String EMPLOYEE_RATE = "EMPLOYEE_RATE";
 
+    private static final String EMPLOYEE_RATE_KEY = "comp";
     private static final int COUNT_DIGITS = 0;
     private static final int HOURS_DIGITS = 4;
     private static final List<Spec> SPECS = List.of(
@@ -44,6 +45,13 @@ public class DashboardKpiFactory {
         return kpis;
     }
 
+    public static String codeOf(String keyOrCode) {
+        if (EMPLOYEE_RATE_KEY.equals(keyOrCode)) {
+            return EMPLOYEE_RATE;
+        }
+        return SPECS.stream().filter(spec -> spec.key().equals(keyOrCode)).map(Spec::name).findFirst().orElse(keyOrCode);
+    }
+
     public TrainingStatusCounts status(List<KpiResult> stored) {
         Map<String, Map<String, Object>> details = stored.stream()
                 .collect(Collectors.toMap(KpiResult::getKpi, this::detail));
@@ -58,7 +66,7 @@ public class DashboardKpiFactory {
     }
 
     private static DashboardKpi employeeRate(ComplianceHeadline headline) {
-        return new DashboardKpi("comp", EMPLOYEE_RATE, "percent", headline.rate(), List.of(
+        return new DashboardKpi(EMPLOYEE_RATE_KEY, EMPLOYEE_RATE, "percent", headline.rate(), List.of(
                 row("Compliant", BigDecimal.valueOf(headline.compliant()), COUNT_DIGITS),
                 row("At Risk", BigDecimal.valueOf(headline.atRisk()), COUNT_DIGITS),
                 row("Non-Compliant", BigDecimal.valueOf(headline.nonCompliant()), COUNT_DIGITS),
@@ -70,6 +78,8 @@ public class DashboardKpiFactory {
             case KpiNames.TOTAL_TRAINING_HOURS -> List.of(row("Records with missing hours", number(detail, "recordsWithoutHours"), COUNT_DIGITS));
             case KpiNames.AVERAGE_TRAINING_HOURS -> List.of(row("Total hours", number(detail, "totalHours"), HOURS_DIGITS),
                     row("Active people", number(detail, "activePeople"), COUNT_DIGITS));
+            case KpiNames.IMPLEMENTATION_RATE -> List.of(row("Numerator", number(detail, "numerator"), COUNT_DIGITS),
+                    row("Denominator", number(detail, "denominator"), COUNT_DIGITS));
             case KpiNames.TRAINING_STATUS -> List.of(row("Completed", number(detail, "completed"), COUNT_DIGITS),
                     row("In Progress", number(detail, "inProgress"), COUNT_DIGITS),
                     row("Not Started", number(detail, "notStarted"), COUNT_DIGITS));

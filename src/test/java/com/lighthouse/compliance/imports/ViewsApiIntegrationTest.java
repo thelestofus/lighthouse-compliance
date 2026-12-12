@@ -197,16 +197,53 @@ class ViewsApiIntegrationTest extends AbstractViewsIntegrationTest {
         Json byCategory = json(fetch(DASHBOARD + "?category=KLx_Ext", training()).andExpect(status().isOk()));
         Json byPerson = json(fetch(DASHBOARD + "?personId=" + personId("bob"), training()).andExpect(status().isOk()));
 
-        assertThat(byUnit.integer("$.scopes.all.headline.population")).isEqualTo(6);
-        assertThat(byUnit.isNull("$.scopes.all.headline.obligations.courseRate")).isTrue();
-        assertThat(byCategory.integer("$.scopes.all.headline.population")).isZero();
-        assertThat(byCategory.isNull("$.scopes.all.headline.rate")).isTrue();
-        assertThat(byPerson.integer("$.scopes.all.headline.nonCompliant")).isEqualTo(1);
-        assertThat(byPerson.integer("$.scopes.all.headline.population")).isEqualTo(1);
-        assertThat(byPerson.isNull("$.scopes.all.status")).isTrue();
-        assertThat(byPerson.size("$.scopes.all.kpis")).isZero();
+        assertThat(byUnit.integer("$.scopes.cacib.headline.population")).isEqualTo(6);
+        assertThat(byUnit.isNull("$.scopes.cacib.headline.obligations.courseRate")).isTrue();
+        assertThat(byCategory.integer("$.scopes.all.headline.population")).isEqualTo(6);
+        assertThat(byCategory.integer("$.scopes.category-klx-ext.headline.population")).isZero();
+        assertThat(byCategory.isNull("$.scopes.category-klx-ext.headline.rate")).isTrue();
+        assertThat(byPerson.integer("$.scopes.all.headline.population")).isEqualTo(6);
+        assertThat(byPerson.integer("$.scopes.person-" + personId("bob") + ".headline.nonCompliant")).isEqualTo(1);
+        assertThat(byPerson.integer("$.scopes.person-" + personId("bob") + ".headline.population")).isEqualTo(1);
+        assertThat(byPerson.isNull("$.scopes.person-" + personId("bob") + ".status")).isTrue();
+        assertThat(byPerson.size("$.scopes.person-" + personId("bob") + ".kpis")).isZero();
         fetch(DASHBOARD + "?personId=" + unknownId(), training()).andExpect(status().isNotFound());
         fetch(DASHBOARD + "?scenarioId=" + unknownId(), training()).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void dashboardReturnsTheCompanyAndCacibScopesAndOneScopeForTheRequestedUnit() throws Exception {
+        Json byDefault = json(fetch(DASHBOARD, training()).andExpect(status().isOk()));
+        Json byUnit = json(fetch(DASHBOARD + "?bu=Nowhere Else", training()).andExpect(status().isOk()));
+
+        assertThat(byDefault.integer("$.scopes.cacib.headline.population")).isEqualTo(6);
+        assertThat(byDefault.integer("$.scopes.all.headline.population")).isEqualTo(6);
+        assertThat(byUnit.integer("$.scopes.all.headline.population")).isEqualTo(6);
+        assertThat(byUnit.integer("$.scopes.cacib.headline.population")).isEqualTo(6);
+        assertThat(byUnit.integer("$.scopes.nowhere-else.headline.population")).isZero();
+    }
+
+    @Test
+    void dashboardRateKpisCarryNumeratorAndDenominatorAndBusinessUnitsComeFromTheRates() throws Exception {
+        Json dashboard = json(fetch(DASHBOARD, training()).andExpect(status().isOk()));
+
+        assertThat(dashboard.first("$.scopes.all.kpis[?(@.key=='rate')].rows[0].label")).isEqualTo("Numerator");
+        assertThat(dashboard.first("$.scopes.all.kpis[?(@.key=='rate')].rows[1].label")).isEqualTo("Denominator");
+        assertThat(dashboard.integer("$.businessUnits[0].compliant")).isEqualTo(1);
+        assertThat(dashboard.integer("$.businessUnits[0].determinable")).isEqualTo(6);
+        assertThat(dashboard.decimal("$.businessUnits[0].compliantRate")).isEqualByComparingTo("16.67");
+    }
+
+    @Test
+    void kpiTraceAcceptsTheFrontendKeyAsWellAsTheCode() throws Exception {
+        Json byKey = json(fetch(KPIS + "/comp/trace", training()).andExpect(status().isOk()));
+        Json byCode = json(fetch(KPIS + "/EMPLOYEE_RATE/trace", training()).andExpect(status().isOk()));
+        Json hours = json(fetch(KPIS + "/hours/trace", training()).andExpect(status().isOk()));
+
+        assertThat(byKey.text("$.kpi")).isEqualTo("EMPLOYEE_RATE");
+        assertThat(byKey.integer("$.records.totalItems")).isEqualTo(byCode.integer("$.records.totalItems"));
+        assertThat(hours.text("$.kpi")).isEqualTo("TOTAL_TRAINING_HOURS");
+        assertThat(hours.integer("$.records.totalItems")).isEqualTo(1);
     }
 
     @Test
@@ -298,6 +335,10 @@ class ViewsApiIntegrationTest extends AbstractViewsIntegrationTest {
         assertThat(all.size("$.entries")).isGreaterThan(0);
         assertThat(all.first("$.entries[?(@.eventType=='CALCULATION_RUN')].role")).isEqualTo("System");
         assertThat(all.text("$.entries[0].time")).matches("\\d\\d:\\d\\d");
+        assertThat(all.first("$.entries[?(@.eventType=='CALCULATION_RUN')].event")).isEqualTo("calculation.run");
+        assertThat(all.first("$.entries[?(@.eventType=='CALCULATION_RUN')].period")).isEqualTo("2026-01-01/2026-12-10");
+        assertThat(all.size("$.entries[?(@.eventType=='IMPORT_COMPLETED' && @.sourceFile=='hr.xlsx, structures.xlsx, groups.xlsx, mapping.csv, catalogue.csv, supplementary.csv')]")).isEqualTo(1);
+        assertThat(all.first("$.entries[?(@.eventType=='IMPORT_COMPLETED')].event")).isEqualTo("import.completed");
         assertThat(none.integer("$.totalItems")).isZero();
         fetch(AUDIT + "?from=2026-02-01&to=2026-01-01", training()).andExpect(status().isBadRequest());
         fetch(AUDIT + "?size=101", training()).andExpect(status().isBadRequest());
