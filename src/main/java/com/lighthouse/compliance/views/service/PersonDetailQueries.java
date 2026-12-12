@@ -13,6 +13,7 @@ import com.lighthouse.compliance.views.dto.TeamViews.Obligation;
 import com.lighthouse.compliance.views.dto.TeamViews.PersonDetailRecord;
 import com.lighthouse.compliance.views.dto.TeamViews.Profile;
 import com.lighthouse.compliance.views.dto.TeamViews.RecoveryStep;
+import com.lighthouse.compliance.views.dto.TrainingViews.PersonDetail;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
@@ -20,6 +21,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -41,14 +43,37 @@ public class PersonDetailQueries {
 
     @Transactional(readOnly = true)
     public PersonDetailRecord detail(CalculationRun run, UUID managerId, UUID personId) {
-        PersonResult report = personResults.findByRunIdAndPersonId(run.getId(), personId)
-                .filter(result -> result.isActive() && managerId.equals(result.getManagerPersonId()))
-                .orElseThrow(() -> ApiException.notFound("Person not found."));
+        PersonResult report = activeResult(run, personId).filter(result -> managerId.equals(result.getManagerPersonId()))
+                .orElseThrow(PersonDetailQueries::notFound);
+        return detail(run, report, people.card(personId));
+    }
+
+    @Transactional(readOnly = true)
+    public PersonDetail person(CalculationRun run, UUID personId) {
+        PersonResult result = activeResult(run, personId).orElseThrow(PersonDetailQueries::notFound);
+        PersonCard card = people.card(personId);
+        return new PersonDetail(PersonRows.of(result, card), run.getReferenceDate(), detail(run, result, card));
+    }
+
+    private Optional<PersonResult> activeResult(CalculationRun run, UUID personId) {
+        return personResults.findByRunIdAndPersonId(run.getId(), personId).filter(PersonResult::isActive);
+    }
+
+    private static ApiException notFound() {
+        return ApiException.notFound("Person not found.");
+    }
+
+    private PersonDetailRecord detail(CalculationRun run, PersonResult result, PersonCard card) {
+        UUID personId = result.getPersonId();
         ObligationFigures figures = new ObligationFigures(obligationResults.findByRunIdAndPersonId(run.getId(), personId));
         Map<String, CourseCard> cards = courses.cards(figures.obligations().stream().map(ObligationResult::getCourseId).distinct().toList());
-        PersonCard card = people.card(personId);
-        return new PersonDetailRecord(personId, new Profile(card.team(), card.entryDate(), people.card(managerId).name()),
+        return new PersonDetailRecord(personId, new Profile(card.team(), card.entryDate(), managerName(result)),
                 headline(figures, run.getReferenceDate()), recoveryPlan(figures, cards), obligations(figures, cards, run.getReferenceDate()));
+    }
+
+    private String managerName(PersonResult result) {
+        UUID managerId = result.getManagerPersonId();
+        return managerId == null ? null : people.card(managerId).name();
     }
 
     private static Headline headline(ObligationFigures figures, LocalDate referenceDate) {

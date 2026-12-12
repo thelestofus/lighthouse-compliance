@@ -4,7 +4,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.stream.Collectors;
 
-final class CsvFile {
+public final class CsvFile {
 
     private static final String BOM = "\uFEFF";
     private static final String LINE_END = "\r\n";
@@ -12,7 +12,7 @@ final class CsvFile {
     private CsvFile() {
     }
 
-    static byte[] bytes(char delimiter, List<String> header, List<List<String>> rows) {
+    public static byte[] bytes(char delimiter, List<String> header, List<List<String>> rows) {
         StringBuilder text = new StringBuilder(BOM);
         text.append(line(delimiter, header));
         rows.forEach(row -> text.append(line(delimiter, row)));

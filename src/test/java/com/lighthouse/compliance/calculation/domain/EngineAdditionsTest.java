@@ -18,12 +18,12 @@ class EngineAdditionsTest {
     private static CalculationResult calculate(List<AssignmentInput> assignments, List<CertificationInput> certifications,
             List<RequestInput> requests, List<ActivityInput> activities) {
         CalculationInputs inputs = new CalculationInputs(List.of(Hr.active(EMAIL, "Entry Date", "2026-11-01")), List.of(), List.of(),
-                Hr.BUS, Courses.GROUPS, Courses.CATALOGUE, Courses.MAPPING, activities, assignments, certifications, requests);
+                Hr.BUS, Courses.GROUPS, Courses.CATALOGUE, Courses.MAPPING, List.of(), activities, assignments, certifications, requests);
         return new CalculationEngine().calculate(inputs, ScenarioParameters.defaults());
     }
 
     private static CertificationInput certification(String id, String expiration, String state, String renews) {
-        return new CertificationInput(id, EMAIL, true, state, LocalDate.parse(expiration), renews);
+        return new CertificationInput(id, EMAIL, true, state, LocalDate.parse(expiration), renews, null);
     }
 
     private static Obligation obligation(CalculationResult result, String courseId) {
@@ -88,7 +88,7 @@ class EngineAdditionsTest {
 
     @Test
     void notRoleRelevantCertificationsAreNotObligations() {
-        CertificationInput irrelevant = new CertificationInput("X", EMAIL, false, "VALIDATED", LocalDate.of(2027, 1, 1), null);
+        CertificationInput irrelevant = new CertificationInput("X", EMAIL, false, "VALIDATED", LocalDate.of(2027, 1, 1), null, null);
 
         CalculationResult result = calculate(List.of(), List.of(irrelevant), List.of(), List.of());
 

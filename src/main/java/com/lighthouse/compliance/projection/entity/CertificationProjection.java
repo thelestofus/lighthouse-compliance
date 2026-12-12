@@ -46,6 +46,9 @@ public class CertificationProjection {
     @Column(name = "renews_certification_id")
     private String renewsCertificationId;
 
+    @Column(name = "validated_on")
+    private LocalDate validatedOn;
+
     @Column(name = "event_id")
     private UUID eventId;
 
@@ -57,8 +60,8 @@ public class CertificationProjection {
     }
 
     public void apply(String personId, String emailKey, String name, String issuer, LocalDate obtainedDate,
-            LocalDate expirationDate, boolean roleRelevant, String validationState, String renewsCertificationId, UUID eventId,
-            Instant updatedAt) {
+            LocalDate expirationDate, boolean roleRelevant, String validationState, String renewsCertificationId,
+            LocalDate validatedOn, UUID eventId, Instant updatedAt) {
         this.personId = personId;
         this.emailKey = emailKey;
         this.name = name;
@@ -68,6 +71,7 @@ public class CertificationProjection {
         this.roleRelevant = roleRelevant;
         this.validationState = validationState;
         this.renewsCertificationId = renewsCertificationId;
+        this.validatedOn = validatedOn;
         this.eventId = eventId;
         this.updatedAt = updatedAt;
     }

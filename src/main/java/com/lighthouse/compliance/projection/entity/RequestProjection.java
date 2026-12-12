@@ -28,6 +28,9 @@ public class RequestProjection {
     @Column(name = "course_id")
     private String courseId;
 
+    @Column(name = "certification_id")
+    private String certificationId;
+
     @Column(name = "request_date")
     private LocalDate requestDate;
 
@@ -50,10 +53,11 @@ public class RequestProjection {
         this.requestId = requestId;
     }
 
-    public void apply(String personId, String courseId, LocalDate requestDate, BigDecimal costEur, boolean paid, String state,
+    public void apply(String personId, String courseId, String certificationId, LocalDate requestDate, BigDecimal costEur, boolean paid, String state,
             String stage, UUID eventId, Instant updatedAt) {
         this.personId = personId;
         this.courseId = courseId;
+        this.certificationId = certificationId;
         this.requestDate = requestDate;
         this.costEur = costEur;
         this.paid = paid;

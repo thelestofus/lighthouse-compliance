@@ -7,14 +7,11 @@ import com.lighthouse.compliance.ifcam.service.IfcamSyncQueries;
 import com.lighthouse.compliance.ifcam.service.IfcamSyncService;
 import com.lighthouse.compliance.imports.dto.ImportViews.Page;
 import com.lighthouse.compliance.platform.security.CurrentUser;
+import com.lighthouse.compliance.platform.web.CsvResponses;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
-import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.ContentDisposition;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -30,8 +27,6 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/compliance/ifcam/syncs")
 @PreAuthorize("hasRole('TRAINING')")
 public class IfcamController {
-
-    private static final MediaType CSV = new MediaType("text", "csv", StandardCharsets.UTF_8);
 
     private final IfcamSyncService syncs;
     private final IfcamSyncQueries queries;
@@ -55,18 +50,11 @@ public class IfcamController {
 
     @GetMapping("/{syncId}/directory.csv")
     ResponseEntity<byte[]> directory(@PathVariable UUID syncId) {
-        return attachment(queries.directory(syncId), "directory.csv");
+        return CsvResponses.attachment(queries.directory(syncId), "directory.csv");
     }
 
     @GetMapping("/{syncId}/change-report.csv")
     ResponseEntity<byte[]> changeReport(@PathVariable UUID syncId) {
-        return attachment(queries.changeReport(syncId), "change-report.csv");
-    }
-
-    private static ResponseEntity<byte[]> attachment(byte[] content, String filename) {
-        return ResponseEntity.ok()
-                .contentType(CSV)
-                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(filename).build().toString())
-                .body(content);
+        return CsvResponses.attachment(queries.changeReport(syncId), "change-report.csv");
     }
 }

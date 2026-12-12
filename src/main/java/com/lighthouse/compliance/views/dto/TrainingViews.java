@@ -45,12 +45,16 @@ public final class TrainingViews {
     public record DashboardCoverage(LocalDate ifcamExtract, DateRange linkedin, String pluralsight) {
     }
 
-    public record DashboardData(UUID runId, LocalDate referenceDate, DateRange interval, DashboardCoverage coverage,
+    public record DashboardData(UUID runId, LocalDate referenceDate, DateRange interval, DateRange reportingInterval,
+            DashboardCoverage coverage,
             Map<String, DashboardScopeData> scopes, List<BusinessUnitRow> businessUnits) {
     }
 
     public record PersonRow(UUID id, String name, String jobTitle, String businessUnit, String category, String state,
             int obligations, int nonCompliant, int atRisk, int compliant) {
+    }
+
+    public record PersonDetail(PersonRow person, LocalDate referenceDate, TeamViews.PersonDetailRecord detail) {
     }
 
     public record TraceRecord(String type, UUID id, UUID personId, String courseId, String status, Boolean inNumerator,

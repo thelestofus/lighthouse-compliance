@@ -66,7 +66,7 @@ abstract class AbstractImportIntegrationTest {
                 + "compliance.person");
         jdbc.execute("TRUNCATE compliance.outbox_event, compliance.processed_event, compliance.recalculation_request, "
                 + "compliance.published_completion, compliance.certification_projection, compliance.assignment_projection, "
-                + "compliance.request_projection");
+                + "compliance.request_projection, compliance.course_projection");
         jdbc.execute("TRUNCATE compliance.source_record_row, compliance.source_record, compliance.learning_activity_source_row, compliance.learning_activity, "
                 + "compliance.import_diagnostic, compliance.import_file_content, compliance.import_file, "
                 + "compliance.import_batch, compliance.audit_event");

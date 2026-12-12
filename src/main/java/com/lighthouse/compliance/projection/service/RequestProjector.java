@@ -23,13 +23,13 @@ class RequestProjector {
         Payload payload = mapper.treeToValue(envelope.payload(), Payload.class);
         RequestProjection projection = requests.findById(payload.requestId())
                 .orElseGet(() -> new RequestProjection(payload.requestId()));
-        projection.apply(payload.personId(), payload.courseId(), payload.requestDate(), payload.costEur(), payload.paid(),
-                payload.state(), payload.stage(), envelope.eventId(), clock.instant());
+        projection.apply(payload.personId(), payload.courseId(), payload.certificationId(), payload.requestDate(), payload.costEur(),
+                payload.paid(), payload.state(), payload.stage(), envelope.eventId(), clock.instant());
         requests.save(projection);
         recalculation.markDirty(envelope);
     }
 
-    private record Payload(String requestId, String personId, String courseId, LocalDate requestDate, BigDecimal costEur,
+    private record Payload(String requestId, String personId, String courseId, String certificationId, LocalDate requestDate, BigDecimal costEur,
             boolean paid, String state, String stage) {
     }
 }

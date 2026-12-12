@@ -6,11 +6,9 @@ import com.lighthouse.compliance.calculation.domain.Finding;
 import com.lighthouse.compliance.calculation.domain.Identity;
 import com.lighthouse.compliance.calculation.domain.PersonOutcome;
 import com.lighthouse.compliance.calculation.domain.Rate;
-import com.lighthouse.compliance.calculation.domain.ScopedKpi;
 import com.lighthouse.compliance.calculation.domain.SubjectType;
 import com.lighthouse.compliance.calculation.entity.ActivityIdentity;
 import com.lighthouse.compliance.calculation.entity.CalculationDiagnostic;
-import com.lighthouse.compliance.calculation.entity.KpiResult;
 import com.lighthouse.compliance.calculation.entity.ObligationResult;
 import com.lighthouse.compliance.calculation.entity.PersonResult;
 import com.lighthouse.compliance.calculation.entity.RateResult;
@@ -20,7 +18,6 @@ import com.lighthouse.compliance.calculation.repository.KpiResultRepository;
 import com.lighthouse.compliance.calculation.repository.ObligationResultRepository;
 import com.lighthouse.compliance.calculation.repository.PersonResultRepository;
 import com.lighthouse.compliance.calculation.repository.RateResultRepository;
-import com.lighthouse.compliance.platform.persistence.JsonDocuments;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -41,13 +38,13 @@ public class RunResultWriter {
     private final KpiResultRepository kpiResults;
     private final ActivityIdentityRepository activityIdentities;
     private final CalculationDiagnosticRepository diagnostics;
-    private final JsonDocuments json;
+    private final KpiResultMapper kpiMapper;
 
     public void write(UUID runId, CalculationResult result, Map<String, UUID> personIds) {
         saveInChunks(personResults, result.people(), person -> personResult(runId, person, personIds));
         saveInChunks(obligationResults, result.obligations(), obligation -> obligationResult(runId, obligation, personIds));
         saveInChunks(rateResults, result.rates(), rate -> rateResult(runId, rate));
-        saveInChunks(kpiResults, result.kpis(), kpi -> kpiResult(runId, kpi));
+        saveInChunks(kpiResults, result.kpis(), kpi -> kpiMapper.toResult(runId, kpi));
         saveInChunks(activityIdentities, result.activities(), resolved -> activityIdentity(runId, resolved.activity().id(),
                 resolved.identity(), personIds));
         saveInChunks(diagnostics, result.findings(), finding -> diagnostic(runId, finding, personIds));
@@ -97,11 +94,6 @@ public class RunResultWriter {
 
     private static RateResult rateResult(UUID runId, Rate rate) {
         return new RateResult(runId, rate.type(), rate.scopeType(), rate.scopeKey(), rate.numerator(), rate.denominator());
-    }
-
-    private KpiResult kpiResult(UUID runId, ScopedKpi scoped) {
-        return new KpiResult(runId, scoped.kpi().name(), scoped.scopeType(), scoped.scopeKey(),
-                scoped.kpi().value().orElse(null), json.write(scoped.kpi().detail()));
     }
 
     private static ActivityIdentity activityIdentity(UUID runId, UUID activityId, Identity identity, Map<String, UUID> personIds) {

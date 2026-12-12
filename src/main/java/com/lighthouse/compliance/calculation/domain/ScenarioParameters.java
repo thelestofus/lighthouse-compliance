@@ -31,6 +31,11 @@ public record ScenarioParameters(
         return this;
     }
 
+    public ScenarioParameters withReportingPeriod(LocalDate start, LocalDate end) {
+        return new ScenarioParameters(referenceDate, start, end, shortCourseMaxHours, trainingWarningDaysShort, trainingWarningDaysLong,
+                certificationWarningDays, roleRegexMode, currency);
+    }
+
     private static boolean validWarning(int days) {
         return days >= 0 && days <= MAX_WARNING_DAYS;
     }

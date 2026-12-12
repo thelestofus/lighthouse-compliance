@@ -13,13 +13,17 @@ import java.util.stream.Stream;
 public final class CalculationEngine {
 
     public CalculationResult calculate(CalculationInputs inputs, ScenarioParameters parameters) {
+        return calculate(inputs, parameters, Optional.empty());
+    }
+
+    public CalculationResult calculate(CalculationInputs inputs, ScenarioParameters parameters, Optional<String> personKey) {
         Population population = new PopulationBuilder(parameters.referenceDate(), inputs.supportedBusinessUnits())
                 .build(inputs.hrRows(), inputs.movements());
         IdentityResolver identities = new IdentityResolver(population, inputs.contractHistory());
         List<ResolvedActivity> activities = inputs.activities().stream()
                 .map(activity -> new ResolvedActivity(activity, identities.resolve(activity.sourceEmail()))).toList();
         Hierarchy hierarchy = new HierarchyBuilder().build(population);
-        CourseCatalog catalog = new CourseCatalog(inputs.catalogueRows(), inputs.mappingRows());
+        CourseCatalog catalog = new CourseCatalog(inputs.catalogueRows(), inputs.mappingRows(), inputs.courses());
         EvidenceIndex evidence = new EvidenceIndex(activities, catalog, parameters.referenceDate());
         List<PersonProfile> eligible = population.people().stream().filter(person -> person.active() && person.buSupported()).toList();
         PiforAssignment assignment = new PiforGroupResolver(parameters.roleRegexMode()).assign(eligible);
@@ -29,12 +33,12 @@ public final class CalculationEngine {
                 .build(eligible, assignment.groupByPerson(), mandatoryAssignments(inputs.assignments(), identities, activeKeys));
         ComplianceEvaluator evaluator = new ComplianceEvaluator(parameters, catalog, evidence);
         List<EvaluatedObligation> obligations = Stream.concat(plan.obligations().stream(),
-                new CertificationObligations(identities, activeKeys).build(inputs.certifications()).stream())
+                new CertificationObligations(identities, activeKeys, parameters.referenceDate()).build(inputs.certifications()).stream())
                 .map(evaluator::evaluate).toList();
         List<PersonOutcome> people = outcomes(population, hierarchy, assignment, obligations, evaluator);
         List<PersonOutcome> active = people.stream().filter(person -> person.profile().active()).toList();
         List<Rate> rates = new RateCalculator().calculate(active, obligations);
-        List<ScopedKpi> kpis = kpis(new KpiCalculator(parameters, catalog, people, activities, obligations, inputs.requests()), active);
+        List<ScopedKpi> kpis = kpis(new KpiCalculator(parameters, catalog, people, activities, obligations, inputs.requests()), active, personKey);
         return new CalculationResult(population, activities, people, obligations, rates, kpis,
                 findings(population, hierarchy, assignment, plan), completions(activities, catalog));
     }
@@ -84,8 +88,9 @@ public final class CalculationEngine {
         return (int) obligations.stream().filter(obligation -> obligation.complianceStatus() == status).count();
     }
 
-    private static List<ScopedKpi> kpis(KpiCalculator calculator, List<PersonOutcome> active) {
+    private static List<ScopedKpi> kpis(KpiCalculator calculator, List<PersonOutcome> active, Optional<String> personKey) {
         List<ScopedKpi> kpis = new ArrayList<>();
+        personKey.ifPresent(key -> add(kpis, ScopeType.PERSON, key, calculator.calculate(KpiFilter.person(key))));
         add(kpis, ScopeType.COMPANY, "ALL", calculator.calculate(KpiFilter.none()));
         new TreeSet<>(active.stream().map(person -> person.profile().businessUnitBucket()).toList())
                 .forEach(bucket -> add(kpis, ScopeType.BU, bucket, calculator.calculate(KpiFilter.businessUnit(bucket))));

@@ -19,6 +19,7 @@ public class DashboardService {
     public DashboardData dashboard(UUID scenarioId, DashboardFilter filter) {
         Instant started = operations.start();
         CalculationRun run = scenarioId == null ? runs.baselineRun() : runs.currentRun(scenarioId);
+        filter.period().ifPresent(period -> period.requireNotAfter(run.getReferenceDate()));
         DashboardData dashboard = cache.through("dashboard", run.getId(), filter.cacheScope(), DashboardData.class,
                 () -> queries.dashboard(run, filter));
         operations.success("dashboard.view", run.getId(), dashboard.businessUnits().size(), started);

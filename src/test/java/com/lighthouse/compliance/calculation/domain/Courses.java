@@ -24,7 +24,7 @@ final class Courses {
     }
 
     static CourseCatalog catalog() {
-        return new CourseCatalog(CATALOGUE, MAPPING);
+        return new CourseCatalog(CATALOGUE, MAPPING, List.of());
     }
 
     static ActivityInput ifcam(String groupingCode, String email, LocalDate registrationEnd, LocalDate completedOn) {

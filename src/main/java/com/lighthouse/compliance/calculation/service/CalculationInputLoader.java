@@ -4,6 +4,7 @@ import com.lighthouse.compliance.calculation.domain.ActivityInput;
 import com.lighthouse.compliance.calculation.domain.AssignmentInput;
 import com.lighthouse.compliance.calculation.domain.CalculationInputs;
 import com.lighthouse.compliance.calculation.domain.CertificationInput;
+import com.lighthouse.compliance.calculation.domain.CourseInput;
 import com.lighthouse.compliance.calculation.domain.MovementInput;
 import com.lighthouse.compliance.calculation.domain.RequestInput;
 import com.lighthouse.compliance.calculation.entity.Person;
@@ -16,9 +17,11 @@ import com.lighthouse.compliance.imports.repository.LearningActivityRepository;
 import com.lighthouse.compliance.imports.repository.SourceRecordRepository;
 import com.lighthouse.compliance.projection.entity.AssignmentProjection;
 import com.lighthouse.compliance.projection.entity.CertificationProjection;
+import com.lighthouse.compliance.projection.entity.CourseProjection;
 import com.lighthouse.compliance.projection.entity.RequestProjection;
 import com.lighthouse.compliance.projection.repository.AssignmentProjectionRepository;
 import com.lighthouse.compliance.projection.repository.CertificationProjectionRepository;
+import com.lighthouse.compliance.projection.repository.CourseProjectionRepository;
 import com.lighthouse.compliance.projection.repository.RequestProjectionRepository;
 import java.util.Comparator;
 import java.util.List;
@@ -38,6 +41,7 @@ public class CalculationInputLoader {
 
     private final SourceRecordRepository records;
     private final LearningActivityRepository activities;
+    private final CourseProjectionRepository courseProjections;
     private final AssignmentProjectionRepository assignmentProjections;
     private final CertificationProjectionRepository certificationProjections;
     private final RequestProjectionRepository requestProjections;
@@ -53,6 +57,7 @@ public class CalculationInputLoader {
                 rows(DatasetType.PIFOR_TARGET_GROUPS),
                 rows(DatasetType.TRAINING_CATALOGUE),
                 rows(DatasetType.PIFOR_COURSE_MAPPING),
+                courseProjections.findAll().stream().map(CalculationInputLoader::course).toList(),
                 activities.findAll().stream().map(CalculationInputLoader::activity).toList(),
                 assignmentProjections.findAll().stream().map(CalculationInputLoader::assignment).toList(),
                 certificationProjections.findAll().stream().map(CalculationInputLoader::certification).toList(),
@@ -60,7 +65,8 @@ public class CalculationInputLoader {
     }
 
     private List<RequestInput> requests() {
-        List<RequestProjection> projections = requestProjections.findAll();
+        List<RequestProjection> projections = requestProjections.findAll().stream()
+                .filter(projection -> projection.getCertificationId() == null).toList();
         Map<UUID, String> keysById = people.findAllById(projections.stream().map(RequestProjection::getPersonId)
                 .map(CalculationInputLoader::uuid).flatMap(Optional::stream).distinct().toList()).stream()
                 .collect(Collectors.toMap(Person::getId, Person::getEmailKey));
@@ -81,9 +87,15 @@ public class CalculationInputLoader {
                 projection.getTargetDate());
     }
 
+    private static CourseInput course(CourseProjection projection) {
+        return new CourseInput(projection.getCourseId(), projection.getProvider(), projection.getProviderContentId(),
+                Optional.ofNullable(projection.getDurationHours()));
+    }
+
     private static CertificationInput certification(CertificationProjection projection) {
         return new CertificationInput(projection.getCertificationId(), projection.getEmailKey(), projection.isRoleRelevant(),
-                projection.getValidationState(), projection.getExpirationDate(), projection.getRenewsCertificationId());
+                projection.getValidationState(), projection.getExpirationDate(), projection.getRenewsCertificationId(),
+                projection.getValidatedOn());
     }
 
     public List<MovementInput> movements() {

@@ -91,6 +91,9 @@ lighthouse:
       enabled: true
   calculation:
     debounce: PT5S
+    max-running-recalculations: 2
+    recalculation-retry-after-seconds: 10
+    max-simulations: 20
   ifcam:
     fallback-manager-id: I9000035
     new-id-prefix: NEW-
