@@ -47,6 +47,18 @@ class JwtSecurityIntegrationTest extends AbstractImportIntegrationTest {
     }
 
     @Test
+    void adminIsExclusiveAndCannotAccessTrainingImports() throws Exception {
+        String quality = "/api/compliance/ai-quality/runs/latest";
+        assertForbidden(getWithBearer(LocalJwt.token("operator", "admin")));
+        for (String token : java.util.List.of(LocalJwt.token("training-1", "training"),
+                LocalJwt.token("operator", "admin", "training"))) {
+            assertForbidden(mockMvc.perform(get(quality).header("Authorization", "Bearer " + token)));
+        }
+        mockMvc.perform(get(quality).header("Authorization", "Bearer " + LocalJwt.token("operator", "admin")))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
     void noApplicationRoleIsForbidden() throws Exception {
         assertForbidden(getWithBearer(LocalJwt.token("nobody-1", "offline_access")));
         assertForbidden(getWithBearer(LocalJwt.token("nobody-1")));

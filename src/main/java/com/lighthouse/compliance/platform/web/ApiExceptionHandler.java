@@ -8,6 +8,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -67,7 +68,8 @@ public class ApiExceptionHandler {
     @ExceptionHandler({
         MissingServletRequestParameterException.class,
         MissingServletRequestPartException.class,
-        MultipartException.class
+        MultipartException.class,
+        HttpMessageNotReadableException.class
     })
     ResponseEntity<ProblemDetail> handleBadRequest(Exception exception, HttpServletRequest request) {
         if (exception instanceof MaxUploadSizeExceededException) {
